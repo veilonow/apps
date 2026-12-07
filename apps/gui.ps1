@@ -1,5 +1,5 @@
 <#
-    AppNest - card-style GUI for the Windows Package Manager.
+    AppNest - app installer for the Windows Package Manager (sidebar + checklist design).
 
     Run from any PowerShell window:
         irm https://adibchehade.github.io/appnest/t | iex
@@ -142,38 +142,76 @@ function Start-MyApps {
     if (-not $apps) { $apps = $DefaultAppsJson | ConvertFrom-Json }
     $apps = @($apps)
 
-    # ---------- Window ----------
+    # ---------- Window (sidebar + checklist design) ----------
     [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AppNest" Width="1060" Height="940" MinWidth="760" MinHeight="600"
-        WindowStartupLocation="CenterScreen" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
-        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True">
+        Title="AppNest" Width="1120" Height="760" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" UseLayoutRounding="True">
   <Window.Resources>
-    <Style TargetType="Button">
+    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <Style x:Key="Nav" TargetType="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource Text}"/>
-      <Setter Property="Background" Value="{DynamicResource Btn}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource BtnBorder}"/>
-      <Setter Property="Padding" Value="13,6"/>
-      <Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="B" CornerRadius="7" Background="Transparent" Padding="12,9">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <Trigger Property="IsChecked" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Tab" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="1" CornerRadius="9" Padding="{TemplateBinding Padding}">
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="B" CornerRadius="6" Background="Transparent" Padding="14,6" Margin="1">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentText}"/>
+                <Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
               </Trigger>
-              <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Opacity" Value="0.8"/>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="B" Property="Background" Value="{DynamicResource TabOn}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TabOnText}"/>
               </Trigger>
-              <Trigger Property="IsEnabled" Value="False">
-                <Setter TargetName="Bd" Property="Opacity" Value="0.4"/>
-              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Background" Value="{DynamicResource Surface}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+      <Setter Property="Padding" Value="16,8"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" CornerRadius="8" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="1" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.45"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -184,33 +222,46 @@ function Start-MyApps {
       <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
       <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="22,9"/>
     </Style>
-    <Style x:Key="Danger" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Foreground" Value="{DynamicResource Danger}"/>
-    </Style>
-
-    <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="CheckBox">
-            <StackPanel Orientation="Horizontal" Background="Transparent">
-              <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5"
-                      BorderBrush="{DynamicResource CheckBorder}" Background="Transparent" VerticalAlignment="Center">
-                <Path x:Name="Tick" Data="M3,8 L6.5,11.5 L12.5,4.5" Stroke="{DynamicResource OnAccent}" StrokeThickness="2.2"
-                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
-              </Border>
-              <ContentPresenter Margin="11,0,0,0" VerticalAlignment="Center"/>
-            </StackPanel>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="Transparent" Padding="8,3" CornerRadius="5"><ContentPresenter/></Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource AccentText}"/>
+                <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+                <Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/>
               </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Toggle switch -->
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Track" Width="38" Height="20" CornerRadius="10" BorderThickness="1"
+                    Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}">
+              <Ellipse x:Name="Knob" Width="12" Height="12" HorizontalAlignment="Left" Margin="4,0,0,0" Fill="{DynamicResource Muted}"/>
+            </Border>
+            <ControlTemplate.Triggers>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
-                <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Track" Property="Background" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Knob" Property="Margin" Value="0,0,3,0"/>
+                <Setter TargetName="Knob" Property="Width" Value="14"/>
+                <Setter TargetName="Knob" Property="Height" Value="14"/>
+                <Setter TargetName="Knob" Property="Fill" Value="{DynamicResource OnAccent}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -221,6 +272,8 @@ function Start-MyApps {
     <Style TargetType="ScrollBar">
       <Setter Property="Width" Value="8"/>
       <Setter Property="MinWidth" Value="8"/>
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="MinHeight" Value="8"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ScrollBar">
@@ -228,9 +281,7 @@ function Start-MyApps {
               <Track.Thumb>
                 <Thumb>
                   <Thumb.Template>
-                    <ControlTemplate TargetType="Thumb">
-                      <Border CornerRadius="4" Background="{DynamicResource Thumb}"/>
-                    </ControlTemplate>
+                    <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="{DynamicResource BorderStrong}"/></ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
               </Track.Thumb>
@@ -241,494 +292,383 @@ function Start-MyApps {
     </Style>
   </Window.Resources>
 
-  <Grid Margin="24,20,24,18">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="224"/>
+      <ColumnDefinition Width="*"/>
+    </Grid.ColumnDefinitions>
 
-    <DockPanel Grid.Row="0" Margin="0,0,0,16">
-      <Border Width="44" Height="44" CornerRadius="12" Background="{DynamicResource Accent}" Margin="0,0,14,0" VerticalAlignment="Center">
-        <Path Data="M22,11 L22,27 M15,21 L22,28 L29,21 M14,33 L30,33" Stroke="{DynamicResource OnAccent}" StrokeThickness="2.6"
-              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
-      </Border>
-      <Border DockPanel.Dock="Right" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1"
-              CornerRadius="16" Padding="14,6" VerticalAlignment="Center">
-        <TextBlock x:Name="Summary" Text="Checking..." Foreground="{DynamicResource Muted}" FontSize="12"/>
-      </Border>
-      <Button x:Name="BtnRefreshTop" DockPanel.Dock="Right" Content="Refresh" Margin="0,0,10,0"
-              Padding="16,7" VerticalAlignment="Center" ToolTip="Re-check what's installed (F5)"/>
-      <StackPanel x:Name="ThemePicker" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0"/>
-      <Border DockPanel.Dock="Right" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource BtnBorder}" BorderThickness="1"
-              CornerRadius="16" Padding="10,2" VerticalAlignment="Center" Margin="0,0,14,0" Width="260">
-        <TextBox x:Name="SearchBox" Text="" Foreground="{DynamicResource Text}" Background="Transparent" BorderThickness="0"
-                 FontSize="13" VerticalAlignment="Center" Padding="0"
-                 ToolTip="Type to search apps across all categories (press Esc to clear)"/>
-      </Border>
-      <StackPanel VerticalAlignment="Center">
-        <TextBlock Text="AppNest" FontSize="24" FontWeight="SemiBold"/>
-        <TextBlock Text="Tick the apps, then choose an action. Installs come from winget or the vendor's signed installer."
-                   Foreground="{DynamicResource Muted}" Margin="0,2,0,0"/>
-      </StackPanel>
-    </DockPanel>
+    <!-- Sidebar -->
+    <Border Grid.Column="0" Background="{DynamicResource Side}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
+      <DockPanel Margin="16,22,16,16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,24">
+          <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource Accent}" Margin="0,0,12,0">
+            <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource OnAccent}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="AppTitle" Text="AppNest" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock Text="version 2" FontSize="11" Foreground="{DynamicResource Muted}"/>
+          </StackPanel>
+        </StackPanel>
 
-    <Border Grid.Row="1" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="14" Padding="14,4,8,12">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel x:Name="AppPanel" Margin="0,0,6,0"/>
-      </ScrollViewer>
+        <Button x:Name="BtnTheme" DockPanel.Dock="Bottom" Style="{StaticResource Link}" HorizontalAlignment="Center" Margin="0,8,0,0">
+          <StackPanel Orientation="Horizontal">
+            <TextBlock x:Name="ThemeIcon" Text="&#xE706;" FontFamily="{StaticResource Icons}" Margin="0,2,9,0"/>
+            <TextBlock x:Name="ThemeText" Text="Light theme"/>
+          </StackPanel>
+        </Button>
+
+        <StackPanel>
+          <RadioButton x:Name="NavInstall" GroupName="nav" Style="{StaticResource Nav}" IsChecked="True">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" Width="26" Margin="0,2,0,0"/><TextBlock Text="Install"/></StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="NavTools" GroupName="nav" Style="{StaticResource Nav}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="{StaticResource Icons}" Width="26" Margin="0,2,0,0"/><TextBlock Text="Windows tools"/></StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="NavLog" GroupName="nav" Style="{StaticResource Nav}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8FD;" FontFamily="{StaticResource Icons}" Width="26" Margin="0,2,0,0"/><TextBlock Text="Log"/></StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="NavAbout" GroupName="nav" Style="{StaticResource Nav}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE946;" FontFamily="{StaticResource Icons}" Width="26" Margin="0,2,0,0"/><TextBlock Text="About"/></StackPanel>
+          </RadioButton>
+        </StackPanel>
+      </DockPanel>
     </Border>
 
-    <Border Grid.Row="2" Margin="0,14,0,6" Padding="14,12,6,4" CornerRadius="14" BorderThickness="1"
-            Background="{DynamicResource Panel}" BorderBrush="{DynamicResource PanelBorder}">
-      <StackPanel>
-        <DockPanel Margin="0,0,0,4">
-          <TextBlock Text="APPS" Width="96" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Top" Margin="2,11,0,0"/>
-          <WrapPanel>
-            <Button x:Name="BtnInstall" Style="{StaticResource Primary}">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE896;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Install selected" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnUpdate">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE777;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Update selected" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnUninstall" Style="{StaticResource Danger}">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE74D;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Uninstall selected" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnUpdateAll">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE895;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Update everything on this PC" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnRefresh">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE72C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Refresh status" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-          </WrapPanel>
+    <!-- Main -->
+    <Grid Grid.Column="1" Margin="34,26,30,20">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Install page -->
+      <Grid x:Name="PageInstall">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <DockPanel Grid.Row="0" Margin="0,0,0,14">
+          <Border DockPanel.Dock="Right" Width="250" Height="34" CornerRadius="8" BorderThickness="1" VerticalAlignment="Center"
+                  Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
+            <Grid>
+              <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" Foreground="{DynamicResource Muted}" Margin="11,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="SearchHint" Text="Search apps" Foreground="{DynamicResource Muted}" Margin="34,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+              <TextBox x:Name="SearchBox" Margin="30,0,8,0" Background="Transparent" BorderThickness="0" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Text}" CaretBrush="{DynamicResource Text}"/>
+            </Grid>
+          </Border>
+          <StackPanel>
+            <TextBlock Text="Install on this PC" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock x:Name="SubTitle" Text="Loading..." Foreground="{DynamicResource Muted}" Margin="0,3,0,0"/>
+          </StackPanel>
         </DockPanel>
-        <Border Height="1" Margin="0,4,8,4" Background="{DynamicResource PanelBorder}"/>
-        <DockPanel Margin="0,6,0,0">
-          <TextBlock Text="WINDOWS" Width="96" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Top" Margin="2,11,0,0"/>
-          <WrapPanel>
-            <Button x:Name="BtnRestore">
+
+        <Border Grid.Row="1" HorizontalAlignment="Left" CornerRadius="9" BorderThickness="1" Padding="3" Margin="0,0,0,14"
+                Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
+          <ScrollViewer x:Name="TabScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="TabBar" Orientation="Horizontal"/>
+          </ScrollViewer>
+        </Border>
+
+        <DockPanel Grid.Row="2" Margin="4,0,4,8">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BtnAll" Style="{StaticResource Link}" Content="All"/>
+            <Button x:Name="BtnNone" Style="{StaticResource Link}" Content="None"/>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <StackPanel>
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE81C;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Create restore point" VerticalAlignment="Center"/>
+                <TextBlock x:Name="ListTitle" Text="All apps" FontWeight="SemiBold"/>
+                <TextBlock x:Name="ListCount" Text="" FontWeight="SemiBold" Margin="10,0,0,0"/>
               </StackPanel>
-            </Button>
-            <Button x:Name="BtnScripts" ToolTip="Set-ExecutionPolicy RemoteSigned -Scope CurrentUser">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE756;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Allow PowerShell scripts" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnRdp" ToolTip="Turns off the newer security warning when opening .rdp files (RedirectionWarningDialogVersion = 1)">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE8AF;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Classic RDP warning" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnLiberNT" ToolTip="Adds an AppNest shortcut to the desktop and Start menu that opens it with admin rights, without a UAC prompt">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE771;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Desktop shortcut" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-            <Button x:Name="BtnEdge" Style="{StaticResource Danger}">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14" Margin="0,1,9,0" VerticalAlignment="Center"/>
-                <TextBlock Text="Remove Edge" VerticalAlignment="Center"/>
-              </StackPanel>
-            </Button>
-          </WrapPanel>
+              <Border Height="2" Background="{DynamicResource Text}" Margin="0,6,0,0" CornerRadius="1"/>
+            </StackPanel>
+            <TextBlock x:Name="ListHint" Text="Hover an app to see what it is" Foreground="{DynamicResource Muted}" Margin="22,0,0,8" VerticalAlignment="Center"/>
+          </StackPanel>
         </DockPanel>
-      </StackPanel>
-    </Border>
 
-    <Border x:Name="LogPanel" Grid.Row="3" Height="78" Background="{DynamicResource LogBg}" BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="12" Padding="4">
-      <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-               FontFamily="Cascadia Mono, Consolas" FontSize="12" Background="Transparent" Foreground="{DynamicResource LogText}"
-               BorderThickness="0" Padding="8,6"/>
-    </Border>
+        <Border Grid.Row="3" CornerRadius="10" BorderThickness="1" ClipToBounds="True"
+                Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
+          <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="AppList"/>
+          </ScrollViewer>
+        </Border>
+      </Grid>
 
-    <DockPanel Grid.Row="4" Margin="2,10,2,0">
-      <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-        <TextBlock x:Name="LinkLog"      Text="Bigger log"   Foreground="{DynamicResource AccentText}" Cursor="Hand" Margin="0,0,16,0" ToolTip="Show more or fewer log lines"/>
-        <TextBlock x:Name="LinkExpand"   Text="Show all apps"   Foreground="{DynamicResource AccentText}" Cursor="Hand" Margin="0,0,28,0"/>
-        <TextBlock x:Name="LinkCollapse" Text="" Visibility="Collapsed"/>
-        <TextBlock x:Name="LinkAll"  Text="Select all"  Foreground="{DynamicResource AccentText}" Cursor="Hand" Margin="0,0,16,0"/>
-        <TextBlock x:Name="LinkNone" Text="Select none" Foreground="{DynamicResource AccentText}" Cursor="Hand"/>
+      <!-- Windows tools page -->
+      <Grid x:Name="PageTools" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel Margin="0,0,0,18">
+          <TextBlock Text="Windows tools" FontSize="26" FontWeight="SemiBold"/>
+          <TextBlock Text="One-click fixes and settings for this PC." Foreground="{DynamicResource Muted}" Margin="0,3,0,0"/>
+        </StackPanel>
+        <Border Grid.Row="1" VerticalAlignment="Top" CornerRadius="10" BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
+          <StackPanel x:Name="ToolList"/>
+        </Border>
+      </Grid>
+
+      <!-- Log page -->
+      <Grid x:Name="PageLog" Visibility="Collapsed">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <DockPanel Margin="0,0,0,18">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="BtnRefresh" Content="Refresh status" Margin="0,0,8,0"/>
+            <Button x:Name="BtnUpdateAll" Content="Update everything on this PC"/>
+          </StackPanel>
+          <StackPanel>
+            <TextBlock Text="Log" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock Text="What winget and the installers are doing, live." Foreground="{DynamicResource Muted}" Margin="0,3,0,0"/>
+          </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="1" CornerRadius="10" BorderThickness="1" Background="{DynamicResource LogBg}" BorderBrush="{DynamicResource Border}" Padding="6">
+          <TextBox x:Name="LogBox" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                   FontFamily="Cascadia Mono, Consolas" FontSize="12" Background="Transparent" Foreground="{DynamicResource Text}" BorderThickness="0" Padding="8"/>
+        </Border>
+      </Grid>
+
+      <!-- About page -->
+      <StackPanel x:Name="PageAbout" Visibility="Collapsed">
+        <TextBlock Text="About" FontSize="26" FontWeight="SemiBold"/>
+        <TextBlock Foreground="{DynamicResource Muted}" Margin="0,3,0,20" Text="AppNest - install, update and remove your everyday Windows apps."/>
+        <Border CornerRadius="10" BorderThickness="1" Padding="20" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
+          <StackPanel>
+            <TextBlock TextWrapping="Wrap" LineHeight="21">
+              Apps come from winget, the Microsoft Store, official GitHub releases or the maker's own installer.
+              Nothing is bundled or re-hosted. Statuses are read from winget and Windows' list of installed programs.
+            </TextBlock>
+            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Muted}" Text="Open source: github.com/adibchehade/appnest"/>
+            <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text="Run: irm alreef.es/t | iex"/>
+            <TextBlock x:Name="AboutWinget" Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text=""/>
+          </StackPanel>
+        </Border>
       </StackPanel>
-      <StackPanel Orientation="Horizontal">
-        <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{DynamicResource OkFg}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-        <TextBlock x:Name="StatusText" Text="Ready" Foreground="{DynamicResource Muted}" VerticalAlignment="Center"/>
-        <ProgressBar x:Name="BusyBar" Width="140" Height="4" Margin="14,0,0,0" IsIndeterminate="True" Visibility="Collapsed"
-                     VerticalAlignment="Center" BorderThickness="0" Foreground="{DynamicResource Accent}" Background="{DynamicResource PanelBorder}"/>
-      </StackPanel>
-    </DockPanel>
+
+      <!-- Bottom bar -->
+      <Grid Grid.Row="1" Margin="0,16,0,0">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center" Margin="0,0,24,0">
+          <TextBlock x:Name="StatusText" Text="Ready" Margin="0,0,0,7"/>
+          <ProgressBar x:Name="BusyBar" Height="5" BorderThickness="0" Foreground="{DynamicResource Accent}" Background="{DynamicResource SurfaceAlt}" Value="0"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="BtnUninstall" Content="Uninstall" Margin="0,0,8,0"/>
+          <Button x:Name="BtnUpdate" Content="Update" Margin="0,0,8,0"/>
+          <Button x:Name="BtnInstall" Style="{StaticResource Primary}" Content="Install selected"/>
+        </StackPanel>
+      </Grid>
+    </Grid>
   </Grid>
 </Window>
 '@
     $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
-    foreach ($n in 'AppPanel','BtnInstall','BtnUpdate','BtnUninstall','BtnUpdateAll','BtnRefresh','BtnRestore','BtnEdge','LogBox','LinkAll','LinkNone','StatusText','StatusDot','Summary','BtnRefreshTop','BtnScripts','BtnLiberNT','LinkExpand','LinkCollapse','ThemePicker','BtnRdp','BusyBar','LogPanel','LinkLog','SearchBox') {
+    foreach ($n in 'AppTitle','BtnTheme','ThemeIcon','ThemeText','NavInstall','NavTools','NavLog','NavAbout','PageInstall','PageTools','PageLog','PageAbout',
+                   'SearchBox','SearchHint','SubTitle','TabBar','TabScroll','BtnAll','BtnNone','ListTitle','ListCount','ListHint','AppList','ListScroll',
+                   'ToolList','BtnRefresh','BtnUpdateAll','LogBox','AboutWinget','StatusText','BusyBar','BtnUninstall','BtnUpdate','BtnInstall') {
         Set-Variable -Name $n -Value $win.FindName($n)
     }
-    $buttons = @($BtnRefreshTop, $BtnInstall, $BtnUpdate, $BtnUninstall, $BtnUpdateAll, $BtnRefresh, $BtnRestore, $BtnEdge, $BtnScripts, $BtnLiberNT, $BtnRdp)
+    $buttons = New-Object System.Collections.ArrayList
+    foreach ($b0 in @($BtnInstall, $BtnUpdate, $BtnUninstall, $BtnUpdateAll)) { [void]$buttons.Add($b0) }
 
-    # Open as large as the screen allows
     $wa = [System.Windows.SystemParameters]::WorkArea
-    $win.Width  = [Math]::Min(1060, $wa.Width  - 40)
-    $win.Height = [Math]::Min(1000, $wa.Height - 40)
-    $win.WindowState = 'Maximized'   # open full screen; Restore Down returns to the size above
+    $win.Width  = [Math]::Min(1180, $wa.Width - 40)
+    $win.Height = [Math]::Min(800, $wa.Height - 40)
 
-    # ---------- Themes ----------
+    # ---------- Themes (dark / light) ----------
     function Use-Res($el, $prop, [string]$key) { $el.SetResourceReference($prop, $key) }
-    $FG   = [Windows.Controls.TextBlock]::ForegroundProperty
-    $BG   = [Windows.Controls.Border]::BackgroundProperty
-    $BRD  = [Windows.Controls.Border]::BorderBrushProperty
-    $STRK = [Windows.Shapes.Shape]::StrokeProperty
-    $FILL = [Windows.Shapes.Shape]::FillProperty
-
-    $keys = 'Bg','Panel','PanelBorder','Card','CardBorder','CardHover','Btn','BtnBorder','Text','Muted','Accent','OnAccent',
-            'AccentText','AccentHover','LogBg','LogText','CheckBorder','Thumb','Danger',
-            'OkFg','OkBg','WarnFg','WarnBg','OffFg','OffBg','WorkFg','WorkBg'
-    function New-Theme([string]$label, [string[]]$v) { $t = [ordered]@{ Label = $label }; for ($i = 0; $i -lt $keys.Count; $i++) { $t[$keys[$i]] = $v[$i] }; $t }
-    $themes = [ordered]@{
-        graphite = New-Theme 'Graphite' @('#111317','#15181D','#23272F','#1B1E24','#2A2F38','#22262E','#1B1E24','#2E333D','#ECEEF2','#9AA3B2','#0077C3','#FFFFFF',
-                                         '#3AA0E0','#6CBBEA','#0B0D10','#B8BFCA','#4A515E','#3A404B','#FF8A93',
-                                         '#4ADE80','#153024','#FBBF24','#3A2E12','#9AA3B2','#23272F','#6CBBEA','#13293B')
-        navy     = New-Theme 'Navy' @('#08122B','#0C1A3A','#1A2D55','#11234B','#1A3260','#17306A','#11234B','#1E3566','#E6EEF8','#8FA3C4','#0077C3','#FFFFFF',
-                                         '#2A94D6','#60B4E8','#050C1E','#B4C3DA','#3D5A8C','#2A4373','#FF8A93',
-                                         '#3DDC97','#14302A','#FFB547','#3A2D14','#8FA3C4','#16264A','#60B4E8','#0B2F66')
-        teal     = New-Theme 'Midnight teal' @('#0B1416','#0F1B1D','#1C2E31','#132124','#1F3337','#18292D','#132124','#24393D','#E6F2F1','#94A9AC','#14B8A6','#042F2B',
-                                         '#2DD4BF','#5EEAD4','#071012','#B3C7C9','#3B5458','#2A4246','#FF8A93',
-                                         '#86EFAC','#1B2E1E','#FCD34D','#3A3014','#94A9AC','#1A2A2D','#5EEAD4','#0F3532')
-        light    = New-Theme 'Windows light' @('#F3F4F6','#FAFAFB','#E1E4E8','#FFFFFF','#E1E4E8','#EEF5FC','#FFFFFF','#D5D9DF','#1B1F24','#5B6370','#0067C0','#FFFFFF',
-                                         '#0067C0','#0A84E0','#FFFFFF','#39404A','#9AA1AB','#C5CAD1','#C42B1C',
-                                         '#11703A','#DCF5E5','#8A5300','#FCEFD3','#5B6370','#ECEEF1','#0067C0','#E1EEFB')
-    }
-    $themeReg = 'HKCU:\Software\AppNest'
-
-    function Get-AutoTheme {
-        $light = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
-        if ($light -eq 1) { 'light' } else { 'graphite' }
-    }
+    $FG  = [Windows.Controls.TextBlock]::ForegroundProperty
+    $BG  = [Windows.Controls.Border]::BackgroundProperty
+    $BRD = [Windows.Controls.Border]::BorderBrushProperty
     function New-Brush([string]$hex) {
         $b = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color][Windows.Media.ColorConverter]::ConvertFromString($hex))
         $b.Freeze()
         ,$b
     }
-
+    $themes = @{
+        dark  = [ordered]@{ Bg='#161A21'; Side='#1B2029'; Surface='#1F2530'; SurfaceAlt='#2A3140'; Border='#2C3443'; BorderStrong='#3D4656'
+                            Text='#E9ECF1'; Muted='#8E97A6'; Accent='#4C9EEB'; OnAccent='#0B1220'; Hover='#252C38'; Selected='#2A3240'
+                            TabOn='#E9ECF1'; TabOnText='#11151C'; LogBg='#12151B'; RowHover='#242B37'
+                            OkFg='#4ADE80'; WarnFg='#FBBF24'; OffFg='#8E97A6'; WorkFg='#6CB6F5'; Badge='#2A3140' }
+        light = [ordered]@{ Bg='#F3F4F7'; Side='#FFFFFF'; Surface='#FFFFFF'; SurfaceAlt='#E8EBF0'; Border='#E1E4EA'; BorderStrong='#C7CCD5'
+                            Text='#1B1F27'; Muted='#68707D'; Accent='#0A6BC2'; OnAccent='#FFFFFF'; Hover='#EEF1F5'; Selected='#E6ECF5'
+                            TabOn='#1B1F27'; TabOnText='#FFFFFF'; LogBg='#FFFFFF'; RowHover='#F3F6FA'
+                            OkFg='#15803D'; WarnFg='#B45309'; OffFg='#68707D'; WorkFg='#0A6BC2'; Badge='#EEF1F5' }
+    }
+    $themeReg = 'HKCU:\Software\AppNest'
     function Set-Theme([string]$name) {
-        if ($name -ne 'auto' -and -not $themes.Contains($name)) { $name = 'auto' }
-        $script:themeChoice = $name
-        $t = $themes[$(if ($name -eq 'auto') { Get-AutoTheme } else { $name })]
-        foreach ($k in $keys) {
-            [Windows.Media.SolidColorBrush]$brush = New-Brush $t[$k]   # typed, so WPF gets a real Brush, not a PowerShell wrapper
-            $win.Resources.Remove($k)
-            $win.Resources.Add($k, $brush.psobject.BaseObject)
+        if (-not $themes.ContainsKey($name)) { $name = 'dark' }
+        $script:themeName = $name
+        foreach ($k in $themes[$name].Keys) {
+            [Windows.Media.SolidColorBrush]$br = New-Brush $themes[$name][$k]
+            $win.Resources.Remove($k); $win.Resources.Add($k, $br.psobject.BaseObject)
         }
-        foreach ($sw in $ThemePicker.Children) {
-            $sw.BorderThickness = if ($sw.Tag -eq $name) { '2' } else { '1' }
-            Use-Res $sw $BRD $(if ($sw.Tag -eq $name) { 'AccentText' } else { 'BtnBorder' })
-        }
-        try {
-            New-Item -Path $themeReg -Force -ErrorAction Stop | Out-Null
-            Set-ItemProperty -Path $themeReg -Name Theme -Value $name -ErrorAction Stop
-        } catch {}
+        $ThemeText.Text = if ($name -eq 'dark') { 'Light theme' } else { 'Dark theme' }
+        $ThemeIcon.Text = if ($name -eq 'dark') { [string][char]0xE706 } else { [string][char]0xE708 }
+        try { New-Item -Path $themeReg -Force -ErrorAction Stop | Out-Null; Set-ItemProperty -Path $themeReg -Name Theme2 -Value $name } catch {}
+    }
+    $savedTheme = (Get-ItemProperty $themeReg -ErrorAction SilentlyContinue).Theme2
+    if (-not $savedTheme) {
+        $lightOs = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
+        $savedTheme = if ($lightOs -eq 1) { 'light' } else { 'dark' }
+    }
+    Set-Theme $savedTheme
+    $BtnTheme.Add_Click({ Set-Theme $(if ($script:themeName -eq 'dark') { 'light' } else { 'dark' }) })
+
+    # ---------- Pages ----------
+    $pages = @{ NavInstall = $PageInstall; NavTools = $PageTools; NavLog = $PageLog; NavAbout = $PageAbout }
+    foreach ($nv in @($NavInstall, $NavTools, $NavLog, $NavAbout)) {
+        $nv.Add_Checked({
+            foreach ($k in $pages.Keys) { $pages[$k].Visibility = if ($k -eq $this.Name) { 'Visible' } else { 'Collapsed' } }
+            if ($this.Name -eq 'NavLog') { $LogBox.ScrollToEnd() }
+        })
     }
 
-    # Swatches: Auto + one per theme
-    foreach ($name in @('auto') + @($themes.Keys)) {
-        $sw = New-Object Windows.Controls.Border
-        $sw.Width = 26; $sw.Height = 26; $sw.CornerRadius = '13'; $sw.Margin = '0,0,6,0'; $sw.Cursor = 'Hand'; $sw.Tag = $name
-        if ($name -eq 'auto') {
-            $sw.Background = New-Brush '#80808080'
-            $sw.ToolTip = 'Auto: follows your Windows light/dark setting'
-            $tb = New-Object Windows.Controls.TextBlock
-            $tb.Text = 'A'; $tb.FontSize = 11; $tb.FontWeight = 'SemiBold'; $tb.HorizontalAlignment = 'Center'; $tb.VerticalAlignment = 'Center'
-            Use-Res $tb $FG 'Text'
-            $sw.Child = $tb
-        } else {
-            $sw.Background = New-Brush $themes[$name].Bg
-            $sw.ToolTip = $themes[$name].Label
-            $dot = New-Object Windows.Shapes.Ellipse
-            $dot.Width = 10; $dot.Height = 10; $dot.Fill = New-Brush $themes[$name].Accent
-            $sw.Child = $dot
-        }
-        $sw.Add_MouseLeftButtonUp({ Set-Theme $this.Tag })
-        [void]$ThemePicker.Children.Add($sw)
+    # ---------- App rows ----------
+    function Get-Kind($a) {
+        if ($a.id -or $a.ids) { 'WINGET' } elseif ($a.store) { 'STORE' } elseif ($a.script) { 'SCRIPT' } elseif ($a.web) { 'WEB' }
+        elseif ($a.githubinstaller -or $a.github -or $a.zipsetup) { 'GITHUB' } elseif ($a.portable) { 'PORTABLE' } elseif ($a.page) { 'WEBSITE' } else { 'DIRECT' }
     }
-    $saved = (Get-ItemProperty $themeReg -ErrorAction SilentlyContinue).Theme
-    Set-Theme $(if ($saved) { $saved } else { 'auto' })
-
-    # ---------- Search state & handlers ----------
-    $script:searchQuery = ''
-    $script:searchResultsPanel = $null
-
-    function Show-SearchResults {
-        param([string]$query)
-        Clear-Detail
-        $query = $query.Trim().ToLower()
-        if (-not $query) {
-            if ($sections.Count) { Show-Category $sections[0] }
-            return
-        }
-        $sp = New-Object Windows.Controls.StackPanel
-        $h = New-Object Windows.Controls.TextBlock
-        $h.Text = "SEARCH RESULTS FOR ""$query""" ; $h.FontSize = 11; $h.FontWeight = 'SemiBold'; $h.Margin = '6,14,0,6'
-        Use-Res $h $FG 'AccentText'
-        [void]$sp.Children.Add($h)
-
-        $grid = New-Object Windows.Controls.Primitives.UniformGrid
-        $grid.Columns = 3
-        $matchCount = 0
-        foreach ($a in $apps) {
-            $nameMatch = $a.name.ToLower().Contains($query)
-            $catMatch  = $a.category.ToLower().Contains($query)
-            $idMatch   = if ($a.id) { $a.id.ToLower().Contains($query) } else { $false }
-            if ($nameMatch -or $catMatch -or $idMatch) {
-                $matchCount++
-                $card = New-Object Windows.Controls.Border
-                Use-Res $card $BG 'Card'; Use-Res $card $BRD 'CardBorder'; $card.BorderThickness = '1'
-                $card.CornerRadius = '10'; $card.Padding = '12,9'; $card.Margin = '4'
-                $dock = New-Object Windows.Controls.DockPanel
-
-                $pill = New-Object Windows.Controls.Border
-                $pill.CornerRadius = '10'; $pill.Padding = '9,2'; Use-Res $pill $BG 'WorkBg'
-                $pill.VerticalAlignment = 'Center'
-                $st = New-Object Windows.Controls.TextBlock
-                $st.Text = $rows[(if ($a.id) { $a.id } else { "direct:$($a.name)" })].Status.Text
-                $st.FontSize = 11; Use-Res $st $FG 'WorkFg'
-                $pill.Child = $st
-                [Windows.Controls.DockPanel]::SetDock($pill, 'Right')
-
-                $cb = New-Object Windows.Controls.CheckBox
-                $cb.Content = "$($a.name)  [$($a.category)]"; $cb.IsChecked = [bool]$a.default
-                $cb.ToolTip = $null
-                $card.ToolTip = New-AppTip $a   # the whole card shows it, name included
-                [void]$dock.Children.Add($pill); [void]$dock.Children.Add($cb)
-                $card.Child = $dock
-                $card.Cursor = 'Hand'
-                $card.Tag = $cb
-                $card.Add_MouseEnter({ Use-Res $this $BG 'CardHover'; Use-Res $this $BRD 'AccentText' })
-                $card.Add_MouseLeave({ Use-Res $this $BG 'Card'; Use-Res $this $BRD 'CardBorder' })
-                $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = -not $this.Tag.IsChecked })
-                [void]$grid.Children.Add($card)
-            }
-        }
-        if ($matchCount -eq 0) {
-            $none = New-Object Windows.Controls.TextBlock
-            $none.Text = "No apps match ""$query""" ; $none.FontSize = 13; $none.Margin = '20,30,0,0'
-            Use-Res $none $FG 'Muted'
-            [void]$sp.Children.Add($none)
-        } else {
-            [void]$sp.Children.Add($grid)
-        }
-        $script:searchResultsPanel = $sp
-        $detail.Content = $sp
-        $detailTitle.Text = "Search: $query"
-        $script:activeSec = $null
-        foreach ($s in $sections) { Set-TileLook $s }
-    }
-
-    $SearchBox.Add_TextChanged({
-        $q = $SearchBox.Text
-        if ($q -ne $script:searchQuery) {
-            $script:searchQuery = $q
-            Show-SearchResults $q
-        }
-    })
-    $SearchBox.Add_KeyDown({
-        param($sender, $e)
-        if ($e.Key -eq 'Escape') { $SearchBox.Text = ''; $SearchBox.MoveFocus([System.Windows.Input.FocusNavigationDirection]::Next) }
-    })
-
-    # Hover text for an app: what it is, then where it installs from
-    function New-AppTip($a) {
-        $src = if ($a.id) { "winget: $($a.id)" } elseif ($a.ids) { "winget: $($a.ids -join ', ')" } elseif ($a.portable) { $a.portable }
-               elseif ($a.page) { $a.page } elseif ($a.store) { "Microsoft Store: $($a.store)" } elseif ($a.web) { $a.web }
-               elseif ($a.script) { "Official install script: $($a.script)" } elseif ($a.githubinstaller) { "GitHub: $($a.githubinstaller)" } elseif ($a.zipsetup) { "GitHub: $($a.zipsetup) ($($a.run))" } else { $a.installer }
-        $sp = New-Object Windows.Controls.StackPanel
-        $sp.MaxWidth = 360
-        $t1 = New-Object Windows.Controls.TextBlock
-        $t1.Text = $a.name; $t1.FontWeight = 'SemiBold'; $t1.FontSize = 13
-        [void]$sp.Children.Add($t1)
-        if ($a.desc) {
-            $t2 = New-Object Windows.Controls.TextBlock
-            $t2.Text = $a.desc; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,3,0,0'
-            [void]$sp.Children.Add($t2)
-        }
-        $t3 = New-Object Windows.Controls.TextBlock
-        $t3.Text = $src; $t3.FontSize = 11; $t3.Opacity = 0.65; $t3.TextWrapping = 'Wrap'; $t3.Margin = '0,5,0,0'
-        [void]$sp.Children.Add($t3)
-        $tt = New-Object Windows.Controls.ToolTip
-        $tt.Content = $sp
-        $tt
-    }
-
-    # ---------- Home: big category tiles; hovering a tile shows its apps below ----------
     $rows = @{}
-    $sections = @()
-    $script:activeSec = $null
-    $script:allPanel  = $null
-    $TBK = [Windows.Controls.Border]::BorderThicknessProperty
-
-    $tiles = New-Object Windows.Controls.WrapPanel
-    $tiles.Margin = '0,8,0,0'
-    [void]$AppPanel.Children.Add($tiles)
-
-    $detailHead = New-Object Windows.Controls.DockPanel
-    $detailHead.Margin = '8,18,0,4'
-    $detailTitle = New-Object Windows.Controls.TextBlock
-    $detailTitle.FontSize = 18; $detailTitle.FontWeight = 'SemiBold'; Use-Res $detailTitle $FG 'Text'
-    $detailHint = New-Object Windows.Controls.TextBlock
-    $detailHint.Text = 'Hover a card above to switch'; $detailHint.FontSize = 12; $detailHint.Margin = '14,0,0,0'
-    $detailHint.VerticalAlignment = 'Bottom'; Use-Res $detailHint $FG 'Muted'
-    [void]$detailHead.Children.Add($detailTitle); [void]$detailHead.Children.Add($detailHint)
-    [void]$AppPanel.Children.Add($detailHead)
-
-    $detail = New-Object Windows.Controls.ContentControl
-    $detail.Margin = '2,0,0,0'
-    [void]$AppPanel.Children.Add($detail)
-
-    $glyphs = @{ 'Browsers' = 0xE774; 'Communication' = 0xE8BD; 'Network' = 0xE701; 'Security' = 0xEA18; 'Remote Desktop' = 0xE8AF; 'Antidetect Browsers' = 0xE716; 'Downloads' = 0xE896; 'Developer' = 0xE943; 'Streaming' = 0xE8B2; 'Utilities' = 0xE90F;
-                 'Runtimes' = 0xE7B8; 'Visual C++ Runtimes' = 0xEC7A;
-                 'Development' = 0xE943; 'Media' = 0xE8D6; 'Productivity' = 0xE8A5; 'Gaming' = 0xE7FC; 'AI' = 0xE945 }
-
-    function Set-TileLook($sec) {
-        $active = [object]::ReferenceEquals($sec, $script:activeSec)
-        $hover  = $sec.Tile.IsMouseOver
-        Use-Res $sec.Tile $BG  $(if ($hover) { 'CardHover' } else { 'Card' })
-        Use-Res $sec.Tile $BRD $(if ($active) { 'Accent' } elseif ($hover) { 'AccentText' } else { 'CardBorder' })
-        $sec.Tile.BorderThickness = if ($active) { '2' } else { '1' }
-    }
-    function Clear-Detail {
-        $detail.Content = $null
-        if ($script:allPanel) { $script:allPanel.Children.Clear(); $script:allPanel = $null }
-    }
-    function Show-Category($sec) {
-        Clear-Detail
-        $detail.Content = $sec.Grid
-        $detailTitle.Text = $sec.Name
-        $script:activeSec = $sec
-        foreach ($s in $sections) { Set-TileLook $s }
-    }
-    function Show-AllApps {
-        Clear-Detail
-        $sp = New-Object Windows.Controls.StackPanel
-        foreach ($s in $sections) {
-            $h = New-Object Windows.Controls.TextBlock
-            $h.Text = $s.Name.ToUpper(); $h.FontSize = 11; $h.FontWeight = 'SemiBold'; $h.Margin = '6,14,0,6'
-            Use-Res $h $FG 'AccentText'
-            [void]$sp.Children.Add($h); [void]$sp.Children.Add($s.Grid)
+    $rowList = New-Object System.Collections.ArrayList
+    foreach ($a in $apps) {
+        $row = New-Object Windows.Controls.Border
+        $row.BorderThickness = '0,0,0,1'; Use-Res $row $BRD 'Border'; $row.Background = [Windows.Media.Brushes]::Transparent
+        $row.Padding = '18,0,18,0'; $row.MinHeight = 50; $row.Cursor = 'Hand'
+        $g = New-Object Windows.Controls.Grid
+        foreach ($w in 'Auto', '*', 'Auto', '84') {
+            $cd = New-Object Windows.Controls.ColumnDefinition
+            $cd.Width = if ($w -eq '*') { [Windows.GridLength]::new(1, 'Star') } elseif ($w -eq 'Auto') { [Windows.GridLength]::Auto } else { [Windows.GridLength]::new([double]$w) }
+            $g.ColumnDefinitions.Add($cd)
         }
-        $script:allPanel = $sp
-        $detail.Content = $sp
-        $detailTitle.Text = 'All apps'
-        $script:activeSec = $null
-        foreach ($s in $sections) { Set-TileLook $s }
-    }
+        $cb = New-Object Windows.Controls.CheckBox
+        $cb.Style = $win.FindResource('Switch'); $cb.VerticalAlignment = 'Center'; $cb.Margin = '0,0,18,0'; $cb.IsChecked = [bool]$a.default
+        [Windows.Controls.Grid]::SetColumn($cb, 0)
 
-    foreach ($cat in ($apps | ForEach-Object { $_.category } | Select-Object -Unique)) {
-        $catApps = @($apps | Where-Object { $_.category -eq $cat })
+        $txt = New-Object Windows.Controls.StackPanel
+        $txt.VerticalAlignment = 'Center'; $txt.Margin = '0,8,12,8'
+        $nm = New-Object Windows.Controls.TextBlock
+        $nm.Text = $a.name; $nm.FontSize = 13.5
+        [void]$txt.Children.Add($nm)
+        if ($a.desc) {
+            $ds = New-Object Windows.Controls.TextBlock
+            $ds.Text = $a.desc; $ds.FontSize = 11.5; $ds.TextTrimming = 'CharacterEllipsis'; $ds.Margin = '0,2,0,0'
+            Use-Res $ds $FG 'Muted'
+            [void]$txt.Children.Add($ds)
+        }
+        [Windows.Controls.Grid]::SetColumn($txt, 1)
 
-        $grid = New-Object Windows.Controls.Primitives.UniformGrid
-        $grid.Columns = 3
+        $st = New-Object Windows.Controls.TextBlock
+        $st.Text = 'checking'; $st.FontSize = 12; $st.VerticalAlignment = 'Center'; $st.Margin = '0,0,16,0'
+        Use-Res $st $FG 'WorkFg'
+        [Windows.Controls.Grid]::SetColumn($st, 2)
 
-        # The big tile
-        $tile = New-Object Windows.Controls.Border
-        $tile.Width = 250; $tile.Height = 98; $tile.Margin = '5'; $tile.CornerRadius = '14'; $tile.Padding = '16,10'
-        $tile.Cursor = 'Hand'; $tile.BorderThickness = '1'
-        $tsp = New-Object Windows.Controls.StackPanel
-
-        $top = New-Object Windows.Controls.DockPanel
         $badge = New-Object Windows.Controls.Border
-        $badge.CornerRadius = '9'; $badge.Padding = '8,1'; $badge.VerticalAlignment = 'Top'; $badge.Visibility = 'Collapsed'
-        Use-Res $badge $BG 'Accent'
-        $badgeText = New-Object Windows.Controls.TextBlock
-        $badgeText.FontSize = 11; Use-Res $badgeText $FG 'OnAccent'
-        $badge.Child = $badgeText
-        [Windows.Controls.DockPanel]::SetDock($badge, 'Right')
-        $icon = New-Object Windows.Controls.TextBlock
-        $g = if ($glyphs.ContainsKey($cat)) { $glyphs[$cat] } else { 0xE71D }
-        $icon.Text = [string][char]$g
-        $icon.FontFamily = 'Segoe Fluent Icons, Segoe MDL2 Assets'; $icon.FontSize = 22
-        Use-Res $icon $FG 'AccentText'
-        [void]$top.Children.Add($badge); [void]$top.Children.Add($icon)
+        $badge.CornerRadius = '4'; $badge.Padding = '6,2'; $badge.HorizontalAlignment = 'Right'; $badge.VerticalAlignment = 'Center'
+        Use-Res $badge $BG 'Badge'
+        $bt = New-Object Windows.Controls.TextBlock
+        $bt.Text = (Get-Kind $a); $bt.FontSize = 10; $bt.FontWeight = 'SemiBold'
+        Use-Res $bt $FG 'Muted'
+        $badge.Child = $bt
+        [Windows.Controls.Grid]::SetColumn($badge, 3)
 
-        $tt = New-Object Windows.Controls.TextBlock
-        $tt.Text = "$cat"; $tt.FontSize = 17; $tt.FontWeight = 'SemiBold'; $tt.Margin = '0,6,0,1'; $tt.TextTrimming = 'CharacterEllipsis'
-        Use-Res $tt $FG 'Text'
-        $sub = New-Object Windows.Controls.TextBlock
-        $sub.Text = "$($catApps.Count) apps"; $sub.FontSize = 12
-        Use-Res $sub $FG 'Muted'
-        [void]$tsp.Children.Add($top); [void]$tsp.Children.Add($tt); [void]$tsp.Children.Add($sub)
-        $tile.Child = $tsp
-        [void]$tiles.Children.Add($tile)
+        foreach ($el in $cb, $txt, $st, $badge) { [void]$g.Children.Add($el) }
+        $row.Child = $g
+        $tip = "$($a.name)`n$($a.desc)`n`n" + $(if ($a.id) { "winget: $($a.id)" } elseif ($a.ids) { "winget: $($a.ids -join ', ')" } elseif ($a.githubinstaller) { "GitHub: $($a.githubinstaller)" } elseif ($a.zipsetup) { "GitHub: $($a.zipsetup)" } elseif ($a.store) { "Microsoft Store: $($a.store)" } elseif ($a.script) { "Official install script: $($a.script)" } elseif ($a.web) { $a.web } elseif ($a.portable) { $a.portable } else { $a.installer })
+        $row.ToolTip = $tip.Trim()
+        $row.Tag = $cb
+        $row.Add_MouseEnter({ Use-Res $this $BG 'RowHover' })
+        $row.Add_MouseLeave({ $this.Background = [Windows.Media.Brushes]::Transparent })
+        $row.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = -not $this.Tag.IsChecked; Update-Counts })   # the switch itself handles its own click
+        $cb.Add_Click({ Update-Counts })
 
-        $sec = @{ Name = "$cat"; Grid = $grid; Tile = $tile; Sub = $sub; Badge = $badge; BadgeText = $badgeText
-                  Checks = New-Object System.Collections.ArrayList; Statuses = New-Object System.Collections.ArrayList }
-        # Short hover delay, so moving the mouse across other tiles doesn't switch by accident
-        $ht = New-Object Windows.Threading.DispatcherTimer
-        $ht.Interval = [TimeSpan]::FromMilliseconds(220)
-        $ht.Tag = $sec
-        $ht.Add_Tick({ $this.Stop(); if ($this.Tag.Tile.IsMouseOver) { Show-Category $this.Tag } })
-        $sec.HoverTimer = $ht
-        $tile.Tag = $sec
-        $tile.Add_MouseEnter({ Set-TileLook $this.Tag; $this.Tag.HoverTimer.Start() })
-        $tile.Add_MouseLeave({ $this.Tag.HoverTimer.Stop(); Set-TileLook $this.Tag })
-        $tile.Add_MouseLeftButtonUp({ Show-Category $this.Tag })
-        Set-TileLook $sec
-        $sections += $sec
+        [void]$AppList.Children.Add($row)
+        $key = if ($a.id) { $a.id } else { "direct:$($a.name)" }
+        $rows[$key] = @{ Check = $cb; Status = $st; Row = $row; App = $a }
+        [void]$rowList.Add($rows[$key])
+    }
 
-        foreach ($a in $catApps) {
-            $card = New-Object Windows.Controls.Border
-            Use-Res $card $BG 'Card'; Use-Res $card $BRD 'CardBorder'; $card.BorderThickness = '1'
-            $card.CornerRadius = '10'; $card.Padding = '12,9'; $card.Margin = '4'
-            $dock = New-Object Windows.Controls.DockPanel
+    # ---------- Category tabs + search filter ----------
+    $script:currentCat = '*'
+    $categories = @($apps | ForEach-Object { $_.category } | Select-Object -Unique)
+    function Add-Tab([string]$label, [string]$cat) {
+        $rb = New-Object Windows.Controls.RadioButton
+        $rb.GroupName = 'cats'; $rb.Style = $win.FindResource('Tab'); $rb.Content = $label; $rb.Tag = $cat
+        $rb.Add_Checked({ $script:currentCat = $this.Tag; Update-Filter })
+        [void]$TabBar.Children.Add($rb)
+        $rb
+    }
+    $tabAll = Add-Tab 'All' '*'
+    foreach ($c in $categories) { [void](Add-Tab $c $c) }
+    $TabScroll.Add_PreviewMouseWheel({ param($s, $e) $TabScroll.ScrollToHorizontalOffset($TabScroll.HorizontalOffset - $e.Delta); $e.Handled = $true })
 
-            $pill = New-Object Windows.Controls.Border
-            $pill.CornerRadius = '10'; $pill.Padding = '9,2'; Use-Res $pill $BG 'WorkBg'
-            $pill.VerticalAlignment = 'Center'
-            $st = New-Object Windows.Controls.TextBlock
-            $st.Text = 'checking'; $st.FontSize = 11; Use-Res $st $FG 'WorkFg'
-            $pill.Child = $st
-            [Windows.Controls.DockPanel]::SetDock($pill, 'Right')
-
-            $cb = New-Object Windows.Controls.CheckBox
-            $cb.Content = $a.name; $cb.IsChecked = [bool]$a.default
-            $cb.ToolTip = $null
-            $card.ToolTip = New-AppTip $a   # the whole card shows it, name included
-            [void]$dock.Children.Add($pill)
-            [void]$dock.Children.Add($cb)
-            $card.Child = $dock
-            # Hover highlight, and clicking anywhere on the card ticks it
-            $card.Cursor = 'Hand'
-            $card.Tag = $cb
-            [void]$sec.Checks.Add($cb)
-            [void]$sec.Statuses.Add($st)
-            $card.Add_MouseEnter({ Use-Res $this $BG 'CardHover'; Use-Res $this $BRD 'AccentText' })
-            $card.Add_MouseLeave({ Use-Res $this $BG 'Card'; Use-Res $this $BRD 'CardBorder' })
-            $card.Add_MouseLeftButtonUp({ $this.Tag.IsChecked = -not $this.Tag.IsChecked })
-            [void]$grid.Children.Add($card)
-            $rows[$(if ($a.id) { $a.id } else { "direct:$($a.name)" })] = @{ Check = $cb; Status = $st; Pill = $pill; App = $a }
+    function Get-Visible { @($rowList | Where-Object { $_.Row.Visibility -eq 'Visible' }) }
+    function Update-Filter {
+        $q = $SearchBox.Text.Trim().ToLower()
+        foreach ($r in $rowList) {
+            $a = $r.App
+            $inCat = ($script:currentCat -eq '*') -or ($a.category -eq $script:currentCat)
+            $hit = (-not $q) -or "$($a.name) $($a.category) $($a.id) $($a.desc)".ToLower().Contains($q)
+            $r.Row.Visibility = if ($inCat -and $hit) { 'Visible' } else { 'Collapsed' }
+        }
+        $ListTitle.Text = if ($q) { 'Search results' } elseif ($script:currentCat -eq '*') { 'All apps' } else { $script:currentCat }
+        $ListScroll.ScrollToTop()
+        Update-Counts
+    }
+    function Update-Counts {
+        $vis = Get-Visible
+        $selVis = @($vis | Where-Object { $_.Check.IsChecked }).Count
+        $ListCount.Text = "$selVis of $($vis.Count)"
+        $sel = @($rowList | Where-Object { $_.Check.IsChecked }).Count
+        $inst = @($rowList | Where-Object { $_.Status.Text -in 'Installed', 'Update available', 'Partly installed' }).Count
+        $upd = @($rowList | Where-Object { $_.Status.Text -eq 'Update available' }).Count
+        $SubTitle.Text = "$sel of $($rowList.Count) apps selected  |  $inst installed" + $(if ($upd) { "  |  $upd update" + $(if ($upd -gt 1) { 's' } else { '' }) } else { '' })
+        $BtnInstall.Content = if ($sel) { "Install $sel selected" } else { 'Install selected' }
+        foreach ($t in $TabBar.Children) {
+            if ($t.Tag -eq '*') { continue }
+            $n = @($rowList | Where-Object { $_.App.category -eq $t.Tag -and $_.Check.IsChecked }).Count
+            $t.Content = if ($n) { "$($t.Tag)  $n" } else { $t.Tag }
         }
     }
-    if ($sections.Count) { Show-Category $sections[0] }
+    $SearchBox.Add_TextChanged({ $SearchHint.Visibility = if ($SearchBox.Text) { 'Collapsed' } else { 'Visible' }; Update-Filter })
+    $SearchBox.Add_KeyDown({ param($s, $e) if ($e.Key -eq 'Escape') { $SearchBox.Text = '' } })
+    $BtnAll.Add_Click({  foreach ($r in (Get-Visible)) { $r.Check.IsChecked = $true };  Update-Counts })
+    $BtnNone.Add_Click({ foreach ($r in (Get-Visible)) { $r.Check.IsChecked = $false }; Update-Counts })
+    $tabAll.IsChecked = $true
+
+    # ---------- Windows tools page ----------
+    function Add-Tool([string]$glyph, [string]$title, [string]$desc, [string]$btnText, [scriptblock]$onClick, [bool]$danger = $false) {
+        $row = New-Object Windows.Controls.Border
+        $row.BorderThickness = '0,0,0,1'; Use-Res $row $BRD 'Border'; $row.Padding = '18,14'
+        $dp = New-Object Windows.Controls.DockPanel
+        $b = New-Object Windows.Controls.Button
+        $b.Content = $btnText; $b.VerticalAlignment = 'Center'
+        if ($danger) { $b.Foreground = New-Brush '#F87171' }
+        $b.Add_Click($onClick)
+        [Windows.Controls.DockPanel]::SetDock($b, 'Right')
+        $ic = New-Object Windows.Controls.TextBlock
+        $ic.Text = [string][char][Convert]::ToInt32($glyph, 16); $ic.FontFamily = $win.FindResource('Icons'); $ic.FontSize = 18
+        $ic.Width = 36; $ic.VerticalAlignment = 'Center'; Use-Res $ic $FG 'Accent'
+        $sp = New-Object Windows.Controls.StackPanel
+        $sp.VerticalAlignment = 'Center'; $sp.Margin = '0,0,16,0'
+        $t1 = New-Object Windows.Controls.TextBlock; $t1.Text = $title; $t1.FontSize = 13.5
+        $t2 = New-Object Windows.Controls.TextBlock; $t2.Text = $desc; $t2.FontSize = 12; $t2.TextWrapping = 'Wrap'; $t2.Margin = '0,2,0,0'; Use-Res $t2 $FG 'Muted'
+        [void]$sp.Children.Add($t1); [void]$sp.Children.Add($t2)
+        [void]$dp.Children.Add($b); [void]$dp.Children.Add($ic); [void]$dp.Children.Add($sp)
+        $row.Child = $dp
+        [void]$ToolList.Children.Add($row)
+        [void]$buttons.Add($b)
+    }
+    Add-Tool 'E81C' 'Create restore point' 'Saves a System Restore point so you can roll back driver or app changes.' 'Create' { Start-Work @([pscustomobject]@{ Action = 'restore' }) }
+    Add-Tool 'E756' 'Allow PowerShell scripts' 'Lets your own .ps1 scripts run (RemoteSigned for this user); downloaded scripts still need a signature.' 'Allow' { Start-Work @([pscustomobject]@{ Action = 'execpolicy' }) }
+    Add-Tool 'E8AF' 'Classic RDP warning' 'Brings back the short warning when opening .rdp files (RedirectionWarningDialogVersion = 1).' 'Apply' { Start-Work @([pscustomobject]@{ Action = 'rdpwarn' }) }
+    Add-Tool 'E8A7' 'Desktop shortcut' 'Adds an AppNest shortcut to the desktop and Start menu that opens it with admin rights, without a UAC prompt.' 'Create' { Start-Work @([pscustomobject]@{ Action = 'shortcut'; Announce = $true }) }
+    Add-Tool 'E711' 'Remove Microsoft Edge' 'Uninstalls Edge. WebView2 stays, because other apps need it.' 'Remove' {
+        if (Confirm-Action "Remove Microsoft Edge?`n`nWebView2 stays installed because other apps need it.") { Start-Work @([pscustomobject]@{ Action = 'edge' }) }
+    } $true
 
     # ---------- Background worker (keeps the window responsive) ----------
     $sync = [hashtable]::Synchronized(@{
@@ -1477,75 +1417,38 @@ Read-Host 'Press Enter to close this window'
     $timer.Interval = [TimeSpan]::FromMilliseconds(250)
     $timer.Add_Tick({
         $m = $null; $added = $false
-        while ($sync.Log.TryDequeue([ref]$m)) { $LogBox.AppendText("$m`r`n"); $added = $true }
+        while ($sync.Log.TryDequeue([ref]$m)) {
+            $LogBox.AppendText("$m`r`n"); $added = $true
+            if ($m -match 'winget v\d') { $AboutWinget.Text = ($m -replace '^\[[^\]]+\]\s*', '') }
+            $script:lastLine = ($m -replace '^\[[^\]]+\]\s*', '').Trim()
+        }
         if ($added) { $LogBox.ScrollToEnd() }
 
+        $changed = $false
         foreach ($id in @($sync.Status.Keys)) {
             if (-not $rows.ContainsKey($id)) { continue }
             $s = $sync.Status[$id]; $lbl = $rows[$id].Status
             if ($lbl.Text -ne $s) {
-                $lbl.Text = $s
-                $k = switch ($s) { 'Installed' { 'Ok' } 'Update available' { 'Warn' } 'Partly installed' { 'Warn' } 'Not installed' { 'Off' } default { 'Work' } }
-                Use-Res $lbl $FG "$($k)Fg"; Use-Res $rows[$id].Pill $BG "$($k)Bg"
+                $lbl.Text = $s; $changed = $true
+                $k = switch ($s) { 'Installed' { 'OkFg' } 'Update available' { 'WarnFg' } 'Partly installed' { 'WarnFg' } 'Not installed' { 'OffFg' } default { 'WorkFg' } }
+                Use-Res $lbl $FG $k
             }
         }
+        if ($changed) { Update-Counts }
 
-        $busy = $sync.Busy
+        $busy = $sync.Busy; $sBusy = $sync.StatusBusy
         foreach ($b in $buttons) { $b.IsEnabled = -not $busy }
-        $sBusy = $sync.StatusBusy
-        $StatusText.Text = if ($busy) { "Working... $($sync.Progress)" } elseif ($sBusy) { "Checking installed apps... $($sync.StatusProgress)" } else { 'Ready' }
-        Use-Res $StatusDot $FILL $(if ($busy -or $sBusy) { 'AccentText' } else { 'OkFg' })
-        $BusyBar.Visibility = if ($busy -or $sBusy) { 'Visible' } else { 'Collapsed' }
+        $StatusText.Text = if ($busy) { "Working $($sync.Progress)  -  $($script:lastLine)" } elseif ($sBusy) { "Checking installed apps $($sync.StatusProgress)" } else { 'Ready' }
+        $BusyBar.IsIndeterminate = ($busy -or $sBusy)
+        if (-not ($busy -or $sBusy)) { $BusyBar.Value = 0 }
         if (-not $sBusy -and $sync.SPS) {
             try { $sync.SPS.EndInvoke($sync.SJob) | Out-Null } catch {}
             $sync.SPS.Dispose(); $sync.SPS = $null
         }
-        $vals = @($rows.Values | ForEach-Object { $_.Status.Text })
-        $inst = @($vals | Where-Object { $_ -eq 'Installed' -or $_ -eq 'Update available' }).Count
-        $upd  = @($vals | Where-Object { $_ -eq 'Update available' }).Count
-        $Summary.Text = "$($rows.Count) apps  |  $inst installed" + $(if ($upd) { "  |  $upd update" + $(if ($upd -gt 1) { 's' } else { '' }) } else { '' })
-        # ---- Search filter ----
-        $search = $SearchBox.Text.Trim().ToLower()
-        if ($search) {
-            foreach ($sc in $sections) {
-                $secVisible = $false
-                for ($i = 0; $i -lt $sc.Checks.Count; $i++) {
-                    $cb = $sc.Checks[$i]
-                    $card = $cb.Parent
-                    $appName = $cb.Content.ToString().ToLower()
-                    $catName = $sc.Name.ToLower()
-                    $appId = $rows.Keys | Where-Object { $rows[$_].Check -eq $cb } | Select-Object -First 1
-                    $idMatch = $appId -and $appId.ToLower().Contains($search)
-                    $match = $appName.Contains($search) -or $catName.Contains($search) -or $idMatch
-                    $card.Visibility = if ($match) { 'Visible' } else { 'Collapsed' }
-                    if ($match) { $secVisible = $true }
-                }
-                $sc.Tile.Visibility = if ($secVisible) { 'Visible' } else { 'Collapsed' }
-            }
-            $LinkExpand.Visibility = 'Collapsed'
-            $LinkCollapse.Visibility = 'Visible'
-        } else {
-            foreach ($sc in $sections) {
-                foreach ($cb in $sc.Checks) { $cb.Parent.Visibility = 'Visible' }
-                $sc.Tile.Visibility = 'Visible'
-            }
-            $LinkExpand.Visibility = 'Visible'
-            $LinkCollapse.Visibility = 'Collapsed'
-        }
-        # ---- End search filter ----
-
-        foreach ($sc in $sections) {
-            $inst = @($sc.Statuses | Where-Object { $_.Text -in 'Installed', 'Update available', 'Partly installed' }).Count
-            $sel  = @($sc.Checks | Where-Object { $_.IsChecked }).Count
-            $txt  = "$($sc.Checks.Count) apps  |  $inst installed"
-            if ($sc.Sub.Text -ne $txt) { $sc.Sub.Text = $txt }
-            $sc.BadgeText.Text = "$sel selected"
-            $sc.Badge.Visibility = if ($sel) { 'Visible' } else { 'Collapsed' }
-        }
         if (-not $busy -and $sync.PS) {
             try { $sync.PS.EndInvoke($sync.Job) | Out-Null } catch {}
             $sync.PS.Dispose(); $sync.PS = $null
-            Start-Status   # re-check everything after each action, so the cards stay accurate
+            Start-Status   # re-check everything after each action
         }
     })
 
@@ -1553,68 +1456,14 @@ Read-Host 'Press Enter to close this window'
     $BtnInstall.Add_Click({ Start-Work (Get-Selected | ForEach-Object { New-Task 'install' $_ }) })
     $BtnUpdate.Add_Click({  Start-Work (Get-Selected | ForEach-Object { New-Task 'update'  $_ }) })
     $BtnUninstall.Add_Click({
-        $sel = @(Get-Selected)   # @() keeps a single pick as a list, so .Count works
+        $sel = @(Get-Selected)
         if ($sel.Count -and (Confirm-Action ("Uninstall these apps?`n`n" + (($sel | ForEach-Object { $_.name }) -join "`n")))) {
             Start-Work ($sel | ForEach-Object { New-Task 'uninstall' $_ })
         }
     })
     $BtnUpdateAll.Add_Click({ Start-Work @([pscustomobject]@{ Action = 'updateall' }) })
-    $BtnRefresh.Add_Click({   Start-Status })
-    $BtnRefreshTop.Add_Click({ Start-Status })
-    $BtnScripts.Add_Click({ Start-Work @([pscustomobject]@{ Action = 'execpolicy' }) })
-    $BtnRdp.Add_Click({ Start-Work @([pscustomobject]@{ Action = 'rdpwarn' }) })
-    $BtnLiberNT.Add_Click({ Start-Work @([pscustomobject]@{ Action = 'shortcut'; Announce = $true }) })
-    # SearchBox: live filter on text change, Esc to clear
-    $SearchBox.Add_TextChanged({
-        $txt = $SearchBox.Text.Trim().ToLower()
-        if ($txt) {
-            foreach ($sc in $sections) {
-                $secVisible = $false
-                for ($i = 0; $i -lt $sc.Checks.Count; $i++) {
-                    $cb = $sc.Checks[$i]
-                    $card = $cb.Parent
-                    $appName = $cb.Content.ToString().ToLower()
-                    $catName = $sc.Name.ToLower()
-                    $appId = $rows.Keys | Where-Object { $rows[$_].Check -eq $cb } | Select-Object -First 1
-                    $idMatch = $appId -and $appId.ToLower().Contains($txt)
-                    $match = $appName.Contains($txt) -or $catName.Contains($txt) -or $idMatch
-                    $card.Visibility = if ($match) { 'Visible' } else { 'Collapsed' }
-                    if ($match) { $secVisible = $true }
-                }
-                $sc.Tile.Visibility = if ($secVisible) { 'Visible' } else { 'Collapsed' }
-            }
-            $LinkExpand.Visibility = 'Collapsed'
-            $LinkCollapse.Visibility = 'Visible'
-        } else {
-            foreach ($sc in $sections) {
-                foreach ($cb in $sc.Checks) { $cb.Parent.Visibility = 'Visible' }
-                $sc.Tile.Visibility = 'Visible'
-            }
-            $LinkExpand.Visibility = 'Visible'
-            $LinkCollapse.Visibility = 'Collapsed'
-        }
-    })
-    $SearchBox.Add_KeyDown({ param($sender, $e) if ($e.Key -eq 'Escape') { $SearchBox.Text = ''; $SearchBox.MoveFocus([System.Windows.Input.FocusNavigationDirection]::Next) } })
+    $BtnRefresh.Add_Click({ Start-Status })
     $win.Add_KeyDown({ param($sender, $e) if ($e.Key -eq 'F5') { Start-Status } })
-    $BtnRestore.Add_Click({   Start-Work @([pscustomobject]@{ Action = 'restore' }) })
-    $BtnEdge.Add_Click({
-        if (Confirm-Action "Remove Microsoft Edge?`n`nWebView2 stays installed because other apps need it.") {
-            Start-Work @([pscustomobject]@{ Action = 'edge' })
-        }
-    })
-    $LinkAll.Add_MouseLeftButtonUp({  foreach ($r in $rows.Values) { $r.Check.IsChecked = $true } })
-    $LinkNone.Add_MouseLeftButtonUp({ foreach ($r in $rows.Values) { $r.Check.IsChecked = $false } })
-    $LinkExpand.Add_MouseLeftButtonUp({ Show-AllApps })
-    # Log size: Small (default) -> Big -> Hidden -> Small
-    $LinkLog.Add_MouseLeftButtonUp({
-        switch ([int]$LogPanel.Height) {
-            78      { $LogPanel.Height = 260; $LogPanel.Visibility = 'Visible';   $LinkLog.Text = 'Hide log' }
-            260     { $LogPanel.Height = 0;   $LogPanel.Visibility = 'Collapsed'; $LinkLog.Text = 'Show log' }
-            default { $LogPanel.Height = 78;  $LogPanel.Visibility = 'Visible';   $LinkLog.Text = 'Bigger log' }
-        }
-        $LogBox.ScrollToEnd()
-    })
-
 
     $win.Add_Closing({
         param($sender, $e)
@@ -1622,6 +1471,7 @@ Read-Host 'Press Enter to close this window'
     })
     $win.Add_Loaded({
         $LogBox.AppendText("Loaded $($apps.Count) apps. Checking what's installed...`r`n")
+        Update-Counts
         $startup = @([pscustomobject]@{ Action = 'wingetcheck' })
         if (Get-ScheduledTask -TaskName "SoftservTools-$env:USERNAME" -ErrorAction SilentlyContinue) {
             $startup += [pscustomobject]@{ Action = 'migrate' }, [pscustomobject]@{ Action = 'shortcut'; Announce = $true }

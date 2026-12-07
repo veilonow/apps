@@ -3,12 +3,12 @@
 A card-style app installer for the Windows Package Manager. Pick a category, tick the apps you
 want, and install, update or remove them in one click, without memorising package IDs.
 
-- **Category cards** - hover a card (Browsers, Development, Media, Downloads...) to show its apps
-- **Live status** on every app: installed, update available or not installed
+- **Sidebar layout** with Install, Windows tools, Log and About pages, and a light/dark theme
+- **Category tabs and search**, and a checklist with a toggle, description, status and source badge for every app
 - **Install / update / uninstall** the ticked apps, or update everything on the PC
-- **Live log** of what winget is doing, and five colour themes (or Auto to follow Windows)
-- **Windows tools**: restore point, allow PowerShell scripts, classic RDP warning, optional
-  desktop shortcut that opens AppNest with admin rights and no UAC prompt
+- **Live log** of what winget and the installers are doing
+- **Windows tools**: restore point, allow PowerShell scripts, classic RDP warning, remove Edge, and an
+  optional desktop shortcut that opens AppNest with admin rights and no UAC prompt
 
 On Windows without a graphical framework (Server Core) it opens the original text menu instead:
 
