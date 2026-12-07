@@ -28,7 +28,7 @@ On Windows without a graphical framework (Server Core) it opens the original tex
 Open PowerShell and paste:
 
 ```powershell
-irm https://adibchehade.github.io/appnest/t | iex
+irm https://veilonow.io/appnest/t | iex
 ```
 
 The launcher is a two-line script: it points at `apps/install.ps1` in this repository, which
@@ -40,15 +40,15 @@ AppNest downloads and runs. Nothing is installed until you pick an app from the 
 and open source, so read it first:
 
 ```powershell
-irm https://adibchehade.github.io/appnest/t                      # shows the launcher, runs nothing
-irm https://raw.githubusercontent.com/adibchehade/appnest/main/apps/gui.ps1         # shows the card GUI
-irm https://raw.githubusercontent.com/adibchehade/appnest/main/apps/install.ps1     # shows the text menu
+irm https://veilonow.io/appnest/t                      # shows the launcher, runs nothing
+irm https://raw.githubusercontent.com/veilonow/appnest/main/apps/gui.ps1         # shows the card GUI
+irm https://raw.githubusercontent.com/veilonow/appnest/main/apps/install.ps1     # shows the text menu
 ```
 
 You can also run it from a clone, no piping involved:
 
 ```powershell
-git clone https://github.com/adibchehade/appnest appnest
+git clone https://github.com/veilonow/appnest appnest
 powershell -ExecutionPolicy RemoteSigned -File .\appnest\apps\install.ps1
 ```
 
@@ -132,7 +132,7 @@ Python package rather than the Windows installer its pattern was looking for.
 ## How the one-liner works
 
 ```
-irm https://adibchehade.github.io/appnest/t | iex
+irm https://veilonow.io/appnest/t | iex
        |
        v
   GET /t/                     <- this repository, served by GitHub Pages

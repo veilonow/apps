@@ -2,14 +2,14 @@
     AppNest - app installer for the Windows Package Manager (sidebar + checklist design).
 
     Run from any PowerShell window:
-        irm https://adibchehade.github.io/appnest/t | iex
+        irm https://veilonow.io/appnest/t | iex
 
     The app list lives in apps/apps.json in this repository. On machines without
     WPF (Server Core), it falls back to the text menu in apps/install.ps1.
 #>
 
 function Start-MyApps {
-    $Base      = if ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/adibchehade/appnest/main' }
+    $Base      = if ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/veilonow/appnest/main' }
     $RepoRaw   = "$Base/apps"
     $ScriptUrl = "$RepoRaw/gui.ps1"
     $AppsUrl   = "$RepoRaw/apps.json"
@@ -441,7 +441,7 @@ function Start-MyApps {
               Apps come from winget, the Microsoft Store, official GitHub releases or the maker's own installer.
               Nothing is bundled or re-hosted. Statuses are read from winget and Windows' list of installed programs.
             </TextBlock>
-            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Muted}" Text="Open source: github.com/adibchehade/appnest"/>
+            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Muted}" Text="Open source: github.com/veilonow/appnest"/>
             <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text="Run: irm alreef.es/t | iex"/>
             <TextBlock x:Name="AboutWinget" Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text=""/>
           </StackPanel>
