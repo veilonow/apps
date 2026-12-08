@@ -499,14 +499,14 @@ function Start-MyApps {
         ,$b
     }
     $themes = @{
-        dark  = [ordered]@{ Bg='#161A21'; Side='#1B2029'; Surface='#1F2530'; SurfaceAlt='#2A3140'; Border='#2C3443'; BorderStrong='#3D4656'
-                            Text='#E9ECF1'; Muted='#8E97A6'; Accent='#4C9EEB'; OnAccent='#0B1220'; Hover='#252C38'; Selected='#2A3240'
-                            TabOn='#E9ECF1'; TabOnText='#11151C'; LogBg='#12151B'; RowHover='#242B37'
-                            OkFg='#4ADE80'; WarnFg='#FBBF24'; OffFg='#8E97A6'; WorkFg='#6CB6F5'; Badge='#2A3140' }
-        light = [ordered]@{ Bg='#F3F4F7'; Side='#FFFFFF'; Surface='#FFFFFF'; SurfaceAlt='#E8EBF0'; Border='#E1E4EA'; BorderStrong='#C7CCD5'
-                            Text='#1B1F27'; Muted='#68707D'; Accent='#0A6BC2'; OnAccent='#FFFFFF'; Hover='#EEF1F5'; Selected='#E6ECF5'
-                            TabOn='#1B1F27'; TabOnText='#FFFFFF'; LogBg='#FFFFFF'; RowHover='#F3F6FA'
-                            OkFg='#15803D'; WarnFg='#B45309'; OffFg='#68707D'; WorkFg='#0A6BC2'; Badge='#EEF1F5' }
+        dark  = [ordered]@{ Bg='#0D0F1A'; Side='#12142A'; Surface='#171A2E'; SurfaceAlt='#1D2036'; Border='#252840'; BorderStrong='#363A5C'
+                            Text='#F2F1FF'; Muted='#9D9BB8'; Accent='#8B7BFF'; OnAccent='#FFFFFF'; Hover='#1F2240'; Selected='#241F5C'
+                            TabOn='#8B7BFF'; TabOnText='#FFFFFF'; LogBg='#0A0B16'; RowHover='#1D2036'
+                            OkFg='#34D399'; WarnFg='#FBBF24'; OffFg='#9D9BB8'; WorkFg='#8B7BFF'; Badge='#1D2036' }
+        light = [ordered]@{ Bg='#F4F4FA'; Side='#FFFFFF'; Surface='#FFFFFF'; SurfaceAlt='#ECEEF6'; Border='#E1E2EC'; BorderStrong='#C9CADB'
+                            Text='#15162A'; Muted='#62637A'; Accent='#5B47F5'; OnAccent='#FFFFFF'; Hover='#F1EDFF'; Selected='#E2DCFF'
+                            TabOn='#5B47F5'; TabOnText='#FFFFFF'; LogBg='#FFFFFF'; RowHover='#F1EDFF'
+                            OkFg='#059669'; WarnFg='#B45309'; OffFg='#62637A'; WorkFg='#5B47F5'; Badge='#ECEEF6' }
     }
     $themeReg = 'HKCU:\Software\VeiloApps'
     function Set-Theme([string]$name) {
