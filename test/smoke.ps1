@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Smoke test for AppNest.
+    Smoke test for Veilo Apps.
 
 .DESCRIPTION
     Loads install.ps1 without entering the menu and exercises the parts that
@@ -39,7 +39,7 @@ function Test-Case {
 }
 
 Write-Host ''
-Write-Host 'AppNest smoke test' -ForegroundColor Cyan
+Write-Host 'Veilo Apps smoke test' -ForegroundColor Cyan
 Write-Host ''
 
 # --- load ------------------------------------------------------------------

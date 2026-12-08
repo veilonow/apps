@@ -1,4 +1,4 @@
-# AppNest
+# Veilo Apps
 
 A card-style app installer for the Windows Package Manager. Pick a category, tick the apps you
 want, and install, update or remove them in one click, without memorising package IDs.
@@ -8,12 +8,12 @@ want, and install, update or remove them in one click, without memorising packag
 - **Install / update / uninstall** the ticked apps, or update everything on the PC
 - **Live log** of what winget and the installers are doing
 - **Windows tools**: restore point, allow PowerShell scripts, classic RDP warning, remove Edge, and an
-  optional desktop shortcut that opens AppNest with admin rights and no UAC prompt
+  optional desktop shortcut that opens Veilo Apps with admin rights and no UAC prompt
 
 On Windows without a graphical framework (Server Core) it opens the original text menu instead:
 
 ```
-  AppNest 1.0.0 - winget app manager
+  Veilo Apps 1.0.0 - winget app manager
   ============================================================
 
     1. Install an app
@@ -32,7 +32,7 @@ irm https://veilonow.io/t | iex
 ```
 
 The launcher is a two-line script: it points at `apps/install.ps1` in this repository, which
-AppNest downloads and runs. Nothing is installed until you pick an app from the menu.
+Veilo Apps downloads and runs. Nothing is installed until you pick an app from the menu.
 
 ### Read it before you run it
 
@@ -64,7 +64,7 @@ powershell -ExecutionPolicy RemoteSigned -File .\appnest\apps\install.ps1
   anything
 
 Most apps install through winget. A few are not in winget at all — those are downloaded from the
-vendor or from a GitHub release, run, and then cleaned up. AppNest does not bundle, mirror or
+vendor or from a GitHub release, run, and then cleaned up. Veilo Apps does not bundle, mirror or
 re-host any installer.
 
 ## Requirements

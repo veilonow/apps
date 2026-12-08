@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    AppNest - a small menu-driven front-end for the Windows Package Manager.
+    Veilo Apps - a small menu-driven front-end for the Windows Package Manager.
 
 .DESCRIPTION
-    AppNest wraps winget in a plain-text menu so you can install, update and
+    Veilo Apps wraps winget in a plain-text menu so you can install, update and
     remove the apps in the catalog without remembering package IDs.
 
     It never downloads an installer of its own: every install goes through
@@ -37,12 +37,12 @@ $ErrorActionPreference = 'Stop'
 # Configuration
 # --------------------------------------------------------------------------
 
-$AppName     = 'AppNest'
+$AppName     = 'Veilo Apps'
 $AppVersion  = '1.0.0'
 $HomepageUrl = 'https://github.com/veilonow/appnest'
 
 # Where the launcher and the catalog live. The launcher (t/index.html) sets
-# APPNEST_BASE before running this script, so the catalog always comes from
+# VEILOAPPS_BASE before running this script, so the catalog always comes from
 # the same place the script itself came from. This is the fallback used when
 # the script is run on its own.
 $DefaultBaseUrl = 'https://raw.githubusercontent.com/veilonow/appnest/main'
@@ -217,7 +217,7 @@ function Install-Winget {
         $ProgressPreference = 'SilentlyContinue'
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-        $tmp = Join-Path $env:TEMP ('appnest-winget-' + [Guid]::NewGuid().ToString('N'))
+        $tmp = Join-Path $env:TEMP ('veiloapps-winget-' + [Guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Path $tmp -Force | Out-Null
 
         $release = 'https://github.com/microsoft/winget-cli/releases/latest/download'
@@ -264,13 +264,13 @@ function Install-Winget {
 # (and localhost, for testing) is accepted - an arbitrary URL here would mean
 # loading a catalog from somewhere the user did not ask for.
 function Resolve-BaseUrl {
-    $candidate = $env:APPNEST_BASE
+    $candidate = if ($env:VEILOAPPS_BASE) { $env:VEILOAPPS_BASE } else { $env:APPNEST_BASE }
     if ($candidate) {
         $candidate = $candidate.Trim().TrimEnd('/')
         $isHttps   = $candidate -match '^https://[A-Za-z0-9._/-]+$'
         $isLocal   = $candidate -match '^http://localhost(:\d+)?(/[A-Za-z0-9._/-]*)?$'
         if ($isHttps -or $isLocal) { return $candidate }
-        Write-Status 'Ignoring an unusable APPNEST_BASE value.' 'Yellow'
+        Write-Status 'Ignoring an unusable VEILOAPPS_BASE value.' 'Yellow'
     }
     return $DefaultBaseUrl
 }
@@ -416,7 +416,7 @@ function Get-GitHubReleaseAsset {
         [string]$Pattern = ''
     )
 
-    $headers = @{ 'User-Agent' = 'AppNest'; 'Accept' = 'application/vnd.github+json' }
+    $headers = @{ 'User-Agent' = 'VeiloApps'; 'Accept' = 'application/vnd.github+json' }
     if ($env:GH_TOKEN) { $headers['Authorization'] = 'Bearer ' + $env:GH_TOKEN }
 
     $uri = "https://api.github.com/repos/$Repo/releases?per_page=15"
@@ -501,7 +501,7 @@ function Install-FromUrl {
         [string]$Executable = ''
     )
 
-    $work = Join-Path $env:TEMP ('appnest-' + [Guid]::NewGuid().ToString('N'))
+    $work = Join-Path $env:TEMP ('veiloapps-' + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $work -Force | Out-Null
 
     try {
@@ -674,7 +674,7 @@ function Install-App {
     if ($App.zipsetup) {
         $asset = Get-GitHubReleaseAsset -Repo $App.zipsetup -Pattern $App.asset
         if (-not $asset) { Write-Status 'No release found.' 'Yellow'; return }
-        $zip = Join-Path $env:TEMP 'appnest-zipsetup.zip'; $dir = Join-Path $env:LOCALAPPDATA ('AppNest\' + $App.name)
+        $zip = Join-Path $env:TEMP 'veiloapps-zipsetup.zip'; $dir = Join-Path $env:LOCALAPPDATA ('VeiloApps\' + $App.name)
         Invoke-WebRequest -Uri $asset.Url -OutFile $zip -UseBasicParsing
         Expand-Archive -Path $zip -DestinationPath $dir -Force
         $exe = Get-ChildItem $dir -Recurse -Filter $App.run -File | Select-Object -First 1
@@ -913,14 +913,14 @@ if (-not $NoRun) {
     try {
         if ([Console]::IsInputRedirected) {
             Write-Host ''
-            Write-Status 'AppNest needs an interactive console.' 'Yellow'
+            Write-Status 'Veilo Apps needs an interactive console.' 'Yellow'
             Write-Status 'Run it in a normal PowerShell window (not a pipe or a redirect).' 'DarkGray'
             exit 1
         }
         exit (Invoke-Main)
     } catch {
         Write-Host ''
-        Write-Status "AppNest stopped: $($_.Exception.Message)" 'Red'
+        Write-Status "Veilo Apps stopped: $($_.Exception.Message)" 'Red'
         exit 1
     }
 }

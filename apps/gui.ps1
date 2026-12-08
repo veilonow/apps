@@ -1,5 +1,5 @@
 <#
-    AppNest - app installer for the Windows Package Manager (sidebar + checklist design).
+    Veilo Apps - app installer for the Windows Package Manager (sidebar + checklist design).
 
     Run from any PowerShell window:
         irm https://veilonow.io/t | iex
@@ -9,21 +9,21 @@
 #>
 
 function Start-MyApps {
-    $Base      = if ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/veilonow/appnest/main' }
+    $Base      = if ($env:VEILOAPPS_BASE) { $env:VEILOAPPS_BASE.TrimEnd('/') } elseif ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/veilonow/appnest/main' }
     $RepoRaw   = "$Base/apps"
     $ScriptUrl = "$RepoRaw/gui.ps1"
     $AppsUrl   = "$RepoRaw/apps.json"
 
     # ---------- Started from the local copy (shortcut)? Get the latest version first ----------
-    if ($PSCommandPath -and ($PSCommandPath -like "$env:ProgramData\AppNest\*" -or $PSCommandPath -like "$env:ProgramData\SoftservTools\*") -and -not $env:APPNEST_FRESH) {
+    if ($PSCommandPath -and ($PSCommandPath -like "$env:ProgramData\VeiloApps\*" -or $PSCommandPath -like "$env:ProgramData\AppNest\*" -or $PSCommandPath -like "$env:ProgramData\SoftservTools\*") -and -not $env:VEILOAPPS_FRESH) {
         try {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-            $new = Join-Path $env:TEMP 'AppNest-latest.ps1'
+            $new = Join-Path $env:TEMP 'VeiloApps-latest.ps1'
             Invoke-WebRequest -Uri "$ScriptUrl`?t=$([DateTime]::Now.Ticks)" -OutFile $new -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop
             $ok = (Get-Item $new).Length -gt 20000 -and (Select-String -Path $new -Pattern 'function Start-MyApps' -Quiet)
             if ($ok -and (Get-FileHash $new).Hash -ne (Get-FileHash $PSCommandPath).Hash) {
                 Copy-Item $new $PSCommandPath -Force
-                $env:APPNEST_FRESH = '1'
+                $env:VEILOAPPS_FRESH = '1'
                 & $PSCommandPath
                 return
             }
@@ -38,11 +38,11 @@ function Start-MyApps {
     if (-not ($isAdmin -and $isDesktop -and $isSta)) {
         $file = $PSCommandPath
         if (-not $file) {
-            $file = Join-Path $env:TEMP 'AppNest-gui.ps1'
+            $file = Join-Path $env:TEMP 'VeiloApps-gui.ps1'
             try {
                 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
                 Invoke-WebRequest -Uri $ScriptUrl -OutFile $file -UseBasicParsing -ErrorAction Stop
-            } catch { Write-Host "Couldn't download AppNest: $($_.Exception.Message)" -ForegroundColor Red; return }
+            } catch { Write-Host "Couldn't download Veilo Apps: $($_.Exception.Message)" -ForegroundColor Red; return }
         }
         Start-Process powershell.exe -Verb RunAs -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'RemoteSigned', '-STA', '-File', "`"$file`"")
         return
@@ -50,7 +50,8 @@ function Start-MyApps {
 
     try { Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase -ErrorAction Stop }
     catch {
-        Write-Host 'This Windows has no graphical framework (WPF); opening the AppNest text menu instead.' -ForegroundColor Yellow
+        Write-Host 'This Windows has no graphical framework (WPF); opening the Veilo Apps text menu instead.' -ForegroundColor Yellow
+        $env:VEILOAPPS_BASE = $Base
         $env:APPNEST_BASE = $Base
         Invoke-RestMethod "$RepoRaw/install.ps1" | Invoke-Expression
         return
@@ -114,7 +115,7 @@ function Start-MyApps {
         $wingetExe = Find-Winget
     }
     if (-not $wingetExe) {
-        [Windows.MessageBox]::Show("winget could not be installed automatically.`n`nDownload App Installer from https://aka.ms/getwinget, open it, then run this again.", 'AppNest') | Out-Null
+        [Windows.MessageBox]::Show("winget could not be installed automatically.`n`nDownload App Installer from https://aka.ms/getwinget, open it, then run this again.", 'Veilo Apps') | Out-Null
         Start-Process 'https://aka.ms/getwinget'
         return
     }
@@ -146,7 +147,7 @@ function Start-MyApps {
     [xml]$xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AppNest" Width="1120" Height="760" MinWidth="860" MinHeight="560"
+        Title="Veilo Apps" Width="1120" Height="760" MinWidth="860" MinHeight="560"
         WindowStartupLocation="CenterScreen" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}" UseLayoutRounding="True">
   <Window.Resources>
@@ -303,11 +304,14 @@ function Start-MyApps {
       <DockPanel Margin="16,22,16,16">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="4,0,0,24">
           <Border Width="38" Height="38" CornerRadius="10" Background="{DynamicResource Accent}" Margin="0,0,12,0">
-            <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource OnAccent}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Grid>
+              <TextBlock Text="&#xE896;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource OnAccent}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Image x:Name="LogoImg" Stretch="Uniform"/>
+            </Grid>
           </Border>
           <StackPanel VerticalAlignment="Center">
-            <TextBlock x:Name="AppTitle" Text="AppNest" FontSize="17" FontWeight="SemiBold"/>
+            <TextBlock x:Name="AppTitle" Text="Veilo Apps" FontSize="17" FontWeight="SemiBold"/>
             <TextBlock Text="version 2" FontSize="11" Foreground="{DynamicResource Muted}"/>
           </StackPanel>
         </StackPanel>
@@ -434,7 +438,7 @@ function Start-MyApps {
       <!-- About page -->
       <StackPanel x:Name="PageAbout" Visibility="Collapsed">
         <TextBlock Text="About" FontSize="26" FontWeight="SemiBold"/>
-        <TextBlock Foreground="{DynamicResource Muted}" Margin="0,3,0,20" Text="AppNest - install, update and remove your everyday Windows apps."/>
+        <TextBlock Foreground="{DynamicResource Muted}" Margin="0,3,0,20" Text="Veilo Apps - install, update and remove your everyday Windows apps."/>
         <Border CornerRadius="10" BorderThickness="1" Padding="20" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}">
           <StackPanel>
             <TextBlock TextWrapping="Wrap" LineHeight="21">
@@ -471,6 +475,12 @@ function Start-MyApps {
                    'ToolList','BtnRefresh','BtnUpdateAll','LogBox','AboutWinget','StatusText','BusyBar','BtnUninstall','BtnUpdate','BtnInstall') {
         Set-Variable -Name $n -Value $win.FindName($n)
     }
+    try {
+        $logo = New-Object Windows.Media.Imaging.BitmapImage
+        $logo.BeginInit(); $logo.UriSource = [Uri]"$RepoRaw/veilo-apps.png"; $logo.EndInit()
+        $win.FindName('LogoImg').Source = $logo
+        $win.Icon = $logo
+    } catch {}
     $buttons = New-Object System.Collections.ArrayList
     foreach ($b0 in @($BtnInstall, $BtnUpdate, $BtnUninstall, $BtnUpdateAll)) { [void]$buttons.Add($b0) }
 
@@ -498,7 +508,7 @@ function Start-MyApps {
                             TabOn='#1B1F27'; TabOnText='#FFFFFF'; LogBg='#FFFFFF'; RowHover='#F3F6FA'
                             OkFg='#15803D'; WarnFg='#B45309'; OffFg='#68707D'; WorkFg='#0A6BC2'; Badge='#EEF1F5' }
     }
-    $themeReg = 'HKCU:\Software\AppNest'
+    $themeReg = 'HKCU:\Software\VeiloApps'
     function Set-Theme([string]$name) {
         if (-not $themes.ContainsKey($name)) { $name = 'dark' }
         $script:themeName = $name
@@ -511,6 +521,7 @@ function Start-MyApps {
         try { New-Item -Path $themeReg -Force -ErrorAction Stop | Out-Null; Set-ItemProperty -Path $themeReg -Name Theme2 -Value $name } catch {}
     }
     $savedTheme = (Get-ItemProperty $themeReg -ErrorAction SilentlyContinue).Theme2
+    if (-not $savedTheme) { $savedTheme = (Get-ItemProperty 'HKCU:\Software\AppNest' -ErrorAction SilentlyContinue).Theme2 }
     if (-not $savedTheme) {
         $lightOs = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -ErrorAction SilentlyContinue).AppsUseLightTheme
         $savedTheme = if ($lightOs -eq 1) { 'light' } else { 'dark' }
@@ -665,7 +676,7 @@ function Start-MyApps {
     Add-Tool 'E81C' 'Create restore point' 'Saves a System Restore point so you can roll back driver or app changes.' 'Create' { Start-Work @([pscustomobject]@{ Action = 'restore' }) }
     Add-Tool 'E756' 'Allow PowerShell scripts' 'Lets your own .ps1 scripts run (RemoteSigned for this user); downloaded scripts still need a signature.' 'Allow' { Start-Work @([pscustomobject]@{ Action = 'execpolicy' }) }
     Add-Tool 'E8AF' 'Classic RDP warning' 'Brings back the short warning when opening .rdp files (RedirectionWarningDialogVersion = 1).' 'Apply' { Start-Work @([pscustomobject]@{ Action = 'rdpwarn' }) }
-    Add-Tool 'E8A7' 'Desktop shortcut' 'Adds an AppNest shortcut to the desktop and Start menu that opens it with admin rights, without a UAC prompt.' 'Create' { Start-Work @([pscustomobject]@{ Action = 'shortcut'; Announce = $true }) }
+    Add-Tool 'E8A7' 'Desktop shortcut' 'Adds a Veilo Apps shortcut to the desktop and Start menu that opens it with admin rights, without a UAC prompt.' 'Create' { Start-Work @([pscustomobject]@{ Action = 'shortcut'; Announce = $true }) }
     Add-Tool 'E711' 'Remove Microsoft Edge' 'Uninstalls Edge. WebView2 stays, because other apps need it.' 'Remove' {
         if (Confirm-Action "Remove Microsoft Edge?`n`nWebView2 stays installed because other apps need it.") { Start-Work @([pscustomobject]@{ Action = 'edge' }) }
     } $true
@@ -837,13 +848,13 @@ function Start-MyApps {
             # Per-user tools (CLIs) are installed the way you would by hand: as your normal Windows user, not as
             # administrator, in their own window that stays open so you can read the result.
             $id      = [guid]::NewGuid().ToString('N')
-            $wrapper = Join-Path $env:TEMP "appnest-$id.ps1"
-            $done    = Join-Path $env:TEMP "appnest-$id.done"
+            $wrapper = Join-Path $env:TEMP "veiloapps-$id.ps1"
+            $done    = Join-Path $env:TEMP "veiloapps-$id.done"
             $args2   = if ($t.Args) { " $($t.Args)" } else { '' }
             $title   = "$($t.Name) - official $what script"
             @"
 `$Host.UI.RawUI.WindowTitle = '$($title -replace "'", "''")'
-Write-Host 'AppNest is running the official $what script for $($t.Name -replace "'", "''"):' -ForegroundColor Cyan
+Write-Host 'Veilo Apps is running the official $what script for $($t.Name -replace "'", "''"):' -ForegroundColor Cyan
 Write-Host '$url' -ForegroundColor DarkGray
 Write-Host ''
 & powershell.exe -NoProfile -Command "& ([scriptblock]::Create((Invoke-RestMethod '$url')))$args2"
@@ -854,7 +865,7 @@ if (`$code -eq 0) { Write-Host 'Finished.' -ForegroundColor Green } else { Write
 Read-Host 'Press Enter to close this window'
 "@ | Set-Content -Path $wrapper -Encoding UTF8
 
-            $cmd = Join-Path $env:TEMP "appnest-$id.cmd"
+            $cmd = Join-Path $env:TEMP "veiloapps-$id.cmd"
             "@powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$wrapper`"" | Set-Content -Path $cmd -Encoding ASCII
             if ($t.AsAdmin) {
                 Start-Process -FilePath cmd.exe -ArgumentList "/c `"$cmd`""
@@ -862,7 +873,7 @@ Read-Host 'Press Enter to close this window'
                 # explorer.exe starts it as the signed-in user without admin rights
                 Start-Process -FilePath "$env:WINDIR\explorer.exe" -ArgumentList "`"$cmd`""
             }
-            Log "$($t.Name): the official $what script is running in its own window (as $(if ($t.AsAdmin) { 'administrator' } else { 'your normal user' })). Answer its questions there; AppNest waits for it."
+            Log "$($t.Name): the official $what script is running in its own window (as $(if ($t.AsAdmin) { 'administrator' } else { 'your normal user' })). Answer its questions there; Veilo Apps waits for it."
             $waited = 0
             while (-not (Test-Path $done) -and $waited -lt 7200) { Start-Sleep -Seconds 2; $waited += 2 }
             $code = if (Test-Path $done) { (Get-Content $done -Raw).Trim() } else { 'timeout' }
@@ -890,7 +901,7 @@ Read-Host 'Press Enter to close this window'
         function Open-ZipSetup($t, [string]$what) {
             $url = Get-GitHubAsset $t.ZipSetup $t.Asset $t.Name
             if (-not $url) { return }
-            $dir = Join-Path $env:LOCALAPPDATA ("AppNest\" + ($t.Name -replace '[^\w\- ]', ''))
+            $dir = Join-Path $env:LOCALAPPDATA ("VeiloApps\" + ($t.Name -replace '[^\w\- ]', ''))
             $zip = Join-Path $env:TEMP (($t.Name -replace '[^\w]', '') + '.zip')
             Log "Downloading $($t.Name)..."
             try {
@@ -908,7 +919,7 @@ Read-Host 'Press Enter to close this window'
                 $who = $sig.SignerCertificate.Subject -replace '^CN="?([^,"]+).*', '$1'
                 Log "$($t.Name): signed by $who."
             } else { Log "$($t.Name): not code-signed; downloaded from the project's official GitHub release." }
-            Log "$($t.Name): opening $($t.Run) as your normal user - $what in its window. AppNest waits until you close it."
+            Log "$($t.Name): opening $($t.Run) as your normal user - $what in its window. Veilo Apps waits until you close it."
             Start-Process -FilePath "$env:WINDIR\explorer.exe" -ArgumentList "`"$($exe.FullName)`""
             $pn = [IO.Path]::GetFileNameWithoutExtension($t.Run)
             $w = 0
@@ -960,7 +971,7 @@ Read-Host 'Press Enter to close this window'
             Log "Looking up the latest $name release on GitHub ($repo)..."
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             try {
-                $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=15" -Headers @{ 'User-Agent' = 'AppNest' } -UseBasicParsing -ErrorAction Stop
+                $rels = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=15" -Headers @{ 'User-Agent' = 'VeiloApps' } -UseBasicParsing -ErrorAction Stop
             } catch { Log "$($name): couldn't reach GitHub: $($_.Exception.Message)"; return $null }
             $asset = @($rels) | Where-Object { -not $_.draft } | ForEach-Object { $_.assets } | Where-Object { $_.name -match $pattern } | Select-Object -First 1
             if (-not $asset) { Log "$($name): no Windows download found in the latest releases."; return $null }
@@ -1129,24 +1140,24 @@ Read-Host 'Press Enter to close this window'
                 switch ($t.Action) {
 
                     'migrate' {
-                        # Softserv Tools is now AppNest: remove its task, shortcuts and folder (the AppNest shortcut replaces them)
-                        foreach ($old in @(@('SoftservTools', 'Softserv Tools'), @('SoftServeTools', 'SoftServe Tools'), @('MyApps', 'My Apps'))) {
+                        # Older names of this tool: remove their task, shortcuts and folder (the Veilo Apps shortcut replaces them)
+                        foreach ($old in @(@('AppNest', 'AppNest'), @('SoftservTools', 'Softserv Tools'), @('SoftServeTools', 'SoftServe Tools'), @('MyApps', 'My Apps'))) {
                             Unregister-ScheduledTask -TaskName "$($old[0])-$env:USERNAME" -Confirm:$false -ErrorAction SilentlyContinue
                             foreach ($folder in 'Programs', 'Desktop') {
                                 Remove-Item (Join-Path ([Environment]::GetFolderPath($folder)) "$($old[1]).lnk") -Force -ErrorAction SilentlyContinue
                             }
                             Remove-Item (Join-Path $env:ProgramData $old[0]) -Recurse -Force -ErrorAction SilentlyContinue
                         }
-                        Log 'Softserv Tools is now AppNest: the old shortcut was replaced by "AppNest".'
+                        Log 'AppNest is now Veilo Apps: the old shortcut was replaced by "Veilo Apps".'
                     }
 
                     'shortcut' {
                         # Keep a local copy in a folder only admins can change, and a task that runs it with admin rights.
                         # No hidden window, no download-and-run in the task: just a normal script file.
                         try {
-                            $dir   = Join-Path $env:ProgramData 'AppNest'
+                            $dir   = Join-Path $env:ProgramData 'VeiloApps'
                             $local = Join-Path $dir 'install.ps1'
-                            $ico   = Join-Path $dir 'appnest.ico'
+                            $ico   = Join-Path $dir 'veilo-apps.ico'
                             New-Item -ItemType Directory -Path $dir -Force | Out-Null
                             & icacls.exe $dir /inheritance:r /grant:r '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 
@@ -1158,10 +1169,10 @@ Read-Host 'Press Enter to close this window'
                                 Move-Item $tmp $local -Force
                             } else { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
 
-                            # The AppNest icon for the shortcuts
-                            try { Invoke-WebRequest -Uri "$($sync.RepoRaw)/appnest.ico" -OutFile $ico -UseBasicParsing -ErrorAction Stop } catch {}
+                            # The Veilo Apps icon for the shortcuts
+                            try { Invoke-WebRequest -Uri "$($sync.RepoRaw)/veilo-apps.ico" -OutFile $ico -UseBasicParsing -ErrorAction Stop } catch {}
 
-                            $tn  = "AppNest-$env:USERNAME"
+                            $tn  = "VeiloApps-$env:USERNAME"
                             $arg = "-NoProfile -ExecutionPolicy RemoteSigned -WindowStyle Minimized -File `"$local`""
                             $act = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -Argument $arg
                             $pri = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive -RunLevel Highest
@@ -1169,22 +1180,22 @@ Read-Host 'Press Enter to close this window'
                             $old = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
                             $isNew = -not $old -or ($old.Actions[0].Arguments -ne $arg)
                             Register-ScheduledTask -TaskName $tn -Action $act -Principal $pri -Settings $set `
-                                -Description 'Opens AppNest (from C:\ProgramData\AppNest) with admin rights' -Force -ErrorAction Stop | Out-Null
+                                -Description 'Opens Veilo Apps (from C:\ProgramData\VeiloApps) with admin rights' -Force -ErrorAction Stop | Out-Null
 
 
                             $shell = New-Object -ComObject WScript.Shell
-                            foreach ($lp in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'AppNest.lnk'),
-                                              (Join-Path ([Environment]::GetFolderPath('Desktop'))  'AppNest.lnk'))) {
+                            foreach ($lp in @((Join-Path ([Environment]::GetFolderPath('Programs')) 'Veilo Apps.lnk'),
+                                              (Join-Path ([Environment]::GetFolderPath('Desktop'))  'Veilo Apps.lnk'))) {
                                 $l = $shell.CreateShortcut($lp)
                                 $l.TargetPath   = "$env:SystemRoot\System32\schtasks.exe"
                                 $l.Arguments    = "/run /tn `"$tn`""
                                 $l.IconLocation = if (Test-Path $ico) { "$ico,0" } else { "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe,0" }
                                 $l.WindowStyle  = 7
-                                $l.Description  = 'AppNest installer'
+                                $l.Description  = 'Veilo Apps installer'
                                 $l.Save()
                             }
-                            if ($isNew -or $t.Announce) { Log 'Shortcut ready: "AppNest" on the desktop and in the Start menu (no UAC prompt).' }
-                        } catch { Log "Couldn't set up the AppNest shortcut: $($_.Exception.Message)" }
+                            if ($isNew -or $t.Announce) { Log 'Shortcut ready: "Veilo Apps" on the desktop and in the Start menu (no UAC prompt).' }
+                        } catch { Log "Couldn't set up the Veilo Apps shortcut: $($_.Exception.Message)" }
                     }
 
                     'wingetcheck' {
@@ -1251,7 +1262,7 @@ Read-Host 'Press Enter to close this window'
                             $sync.Status[$t.Key] = Get-State $t; break
                         }
                         if ($t.Installer) { Install-Direct $t; $sync.Status[$t.Key] = Get-State $t; break }
-                        if (-not $t.Id) { Log "$($t.Name): this version of AppNest doesn't know how to install it. Close and reopen AppNest to get the latest version."; break }
+                        if (-not $t.Id) { Log "$($t.Name): this version of Veilo Apps doesn't know how to install it. Close and reopen Veilo Apps to get the latest version."; break }
                         Log "Installing $($t.Name)..."
                         $wa = @('install', '--id', $t.Id, '-e', '--source', 'winget', '--silent',
                                 '--accept-package-agreements', '--accept-source-agreements')
@@ -1281,7 +1292,7 @@ Read-Host 'Press Enter to close this window'
                             $sync.Status[$t.Key] = Get-State $t; break
                         }
                         if ($t.Installer) { Install-Direct $t; $sync.Status[$t.Key] = Get-State $t; break }
-                        if (-not $t.Id) { Log "$($t.Name): this version of AppNest doesn't know how to update it. Close and reopen AppNest to get the latest version."; break }
+                        if (-not $t.Id) { Log "$($t.Name): this version of Veilo Apps doesn't know how to update it. Close and reopen Veilo Apps to get the latest version."; break }
                         Log "Updating $($t.Name)..."
                         $wa = @('upgrade', '--id', $t.Id, '-e', '--source', 'winget', '--silent',
                                 '--accept-package-agreements', '--accept-source-agreements')
@@ -1308,7 +1319,7 @@ Read-Host 'Press Enter to close this window'
                         if ($t.Web)       { Uninstall-Web $t; $sync.Status[$t.Key] = Get-State $t; break }
                         if ($t.Portable)  { Uninstall-Portable $t; $sync.Status[$t.Key] = Get-State $t; break }
                         if ($t.Installer -or $t.Page) { Uninstall-Direct $t; $sync.Status[$t.Key] = Get-State $t; break }
-                        if (-not $t.Id) { Log "$($t.Name): this version of AppNest doesn't know how to uninstall it. Close and reopen AppNest to get the latest version."; break }
+                        if (-not $t.Id) { Log "$($t.Name): this version of Veilo Apps doesn't know how to uninstall it. Close and reopen Veilo Apps to get the latest version."; break }
                         Uninstall-Winget $t
                         $sync.Status[$t.Key] = Get-State $t
                     }
@@ -1348,7 +1359,7 @@ Read-Host 'Press Enter to close this window'
                         try {
                             Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction Stop
                             $w = $null
-                            Checkpoint-Computer -Description 'AppNest' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningVariable w -WarningAction SilentlyContinue
+                            Checkpoint-Computer -Description 'Veilo Apps' -RestorePointType MODIFY_SETTINGS -ErrorAction Stop -WarningVariable w -WarningAction SilentlyContinue
                             if ($w) { Log "Restore point: $w" } else { Log 'Restore point created.' }
                         } catch { Log "Restore point failed: $($_.Exception.Message)" }
                     }
@@ -1409,7 +1420,7 @@ Read-Host 'Press Enter to close this window'
     function Get-Selected { @($rows.Values | Where-Object { $_.Check.IsChecked } | ForEach-Object { $_.App }) }
     function Get-StatusTasks { @($apps | ForEach-Object { New-Task 'status' $_ }) }
     function Confirm-Action($text) {
-        [Windows.MessageBox]::Show($win, $text, 'AppNest', 'YesNo', 'Question') -eq 'Yes'
+        [Windows.MessageBox]::Show($win, $text, 'Veilo Apps', 'YesNo', 'Question') -eq 'Yes'
     }
 
     # ---------- UI refresh timer ----------
@@ -1473,10 +1484,9 @@ Read-Host 'Press Enter to close this window'
         $LogBox.AppendText("Loaded $($apps.Count) apps. Checking what's installed...`r`n")
         Update-Counts
         $startup = @([pscustomobject]@{ Action = 'wingetcheck' })
-        if (Get-ScheduledTask -TaskName "SoftservTools-$env:USERNAME" -ErrorAction SilentlyContinue) {
+        if ((Get-ScheduledTask -TaskName "AppNest-$env:USERNAME" -ErrorAction SilentlyContinue) -or (Get-ScheduledTask -TaskName "SoftservTools-$env:USERNAME" -ErrorAction SilentlyContinue)) {
             $startup += [pscustomobject]@{ Action = 'migrate' }, [pscustomobject]@{ Action = 'shortcut'; Announce = $true }
-        }
-        if (Get-ScheduledTask -TaskName "AppNest-$env:USERNAME" -ErrorAction SilentlyContinue) { $startup += [pscustomobject]@{ Action = 'shortcut' } }
+        } elseif (Get-ScheduledTask -TaskName "VeiloApps-$env:USERNAME" -ErrorAction SilentlyContinue) { $startup += [pscustomobject]@{ Action = 'shortcut' } }
         Start-Work $startup
         Start-Status
     })
