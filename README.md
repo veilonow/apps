@@ -54,7 +54,7 @@ powershell -ExecutionPolicy RemoteSigned -File .\veilo-apps\apps\install.ps1
 
 ## What it does
 
-- **Install an app** from a catalog of ~60 apps, grouped into 13 categories
+- **Install an app** from a catalog of ~60 apps, grouped into 11 categories
 - **Update all apps** with one `winget upgrade --all`
 - **Uninstall an app** from the same catalog
 - **Show status** for every app in the catalog: installed, not installed, or update available

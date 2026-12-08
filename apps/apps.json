@@ -40,7 +40,7 @@
   {"name": "Hiddify", "id": "Hiddify.Next", "category": "Network", "homepage": "https://hiddify.com", "desc": "Free, open-source proxy/VPN client (sing-box based): imports subscription links and supports VLESS, VMess, Reality, Trojan, Shadowsocks, Hysteria and WireGuard."},
   {"name": "WireGuard", "id": "WireGuard.WireGuard", "category": "Network", "homepage": "https://www.wireguard.com/install/", "desc": "Official WireGuard VPN client. Import a .conf file or scan a QR code."},
 
-  {"name": "Microsoft 365", "id": "Microsoft.Office", "category": "Productivity", "homepage": "https://www.microsoft.com/microsoft-365", "desc": "Microsoft Office apps: Word, Excel, PowerPoint, Outlook (subscription)."},
+  {"name": "Microsoft 365", "id": "Microsoft.Office", "category": "Development", "homepage": "https://www.microsoft.com/microsoft-365", "desc": "Microsoft Office apps: Word, Excel, PowerPoint, Outlook (subscription)."},
 
   {"name": "Discord", "id": "Discord.Discord", "category": "Communication", "homepage": "https://discord.com/download", "desc": "Voice, video and text chat for communities and friends."},
   {"name": "Telegram", "id": "Telegram.TelegramDesktop", "category": "Communication", "homepage": "https://desktop.telegram.org/", "desc": "Fast, cloud-based messaging app (desktop version)."},
@@ -62,7 +62,7 @@
   {"name": "Visual C++ 2008 (x64 + x86)", "ids": ["Microsoft.VCRedist.2008.x64", "Microsoft.VCRedist.2008.x86"], "category": "Runtimes", "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist", "desc": "Visual C++ 2008 runtime for older programs that need it."},
   {"name": "Visual C++ 2005 (x64 + x86)", "ids": ["Microsoft.VCRedist.2005.x64", "Microsoft.VCRedist.2005.x86"], "category": "Runtimes", "homepage": "https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist", "desc": "Visual C++ 2005 runtime for older programs that need it."},
 
-  {"name": "Burp Suite Community", "category": "Security", "detect": "Burp Suite Community", "installer": "https://portswigger-cdn.net/burp/releases/download?product=community&type=WindowsX64", "args": "-q", "homepage": "https://portswigger.net/burp/releases", "desc": "PortSwigger's web security testing proxy (free edition, latest release)."},
+  {"name": "Burp Suite Community", "category": "Development", "detect": "Burp Suite Community", "installer": "https://portswigger-cdn.net/burp/releases/download?product=community&type=WindowsX64", "args": "-q", "homepage": "https://portswigger.net/burp/releases", "desc": "PortSwigger's web security testing proxy (free edition, latest release)."},
 
   {"name": "7-Zip", "id": "7zip.7zip", "category": "Utilities", "homepage": "https://www.7-zip.org/", "desc": "Free file archiver for 7z, ZIP, RAR and more."},
   {"name": "WinRAR", "id": "RARLab.WinRAR", "category": "Utilities", "homepage": "https://www.rarlab.com/", "desc": "Archive manager for RAR and ZIP (trial)."},
