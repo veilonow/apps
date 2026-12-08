@@ -9,7 +9,7 @@
 #>
 
 function Start-MyApps {
-    $Base      = if ($env:VEILOAPPS_BASE) { $env:VEILOAPPS_BASE.TrimEnd('/') } elseif ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/veilonow/appnest/main' }
+    $Base      = if ($env:VEILOAPPS_BASE) { $env:VEILOAPPS_BASE.TrimEnd('/') } elseif ($env:APPNEST_BASE) { $env:APPNEST_BASE.TrimEnd('/') } else { 'https://raw.githubusercontent.com/veilonow/apps/main' }
     $RepoRaw   = "$Base/apps"
     $ScriptUrl = "$RepoRaw/gui.ps1"
     $AppsUrl   = "$RepoRaw/apps.json"
@@ -445,7 +445,7 @@ function Start-MyApps {
               Apps come from winget, the Microsoft Store, official GitHub releases or the maker's own installer.
               Nothing is bundled or re-hosted. Statuses are read from winget and Windows' list of installed programs.
             </TextBlock>
-            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Muted}" Text="Open source: github.com/veilonow/appnest"/>
+            <TextBlock Margin="0,14,0,0" Foreground="{DynamicResource Muted}" Text="Open source: github.com/veilonow/apps"/>
             <TextBlock Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text="Run: irm veilonow.io/t | iex"/>
             <TextBlock x:Name="AboutWinget" Margin="0,4,0,0" Foreground="{DynamicResource Muted}" Text=""/>
           </StackPanel>

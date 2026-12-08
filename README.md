@@ -41,15 +41,15 @@ and open source, so read it first:
 
 ```powershell
 irm https://veilonow.io/t                      # shows the launcher, runs nothing
-irm https://raw.githubusercontent.com/veilonow/appnest/main/apps/gui.ps1         # shows the card GUI
-irm https://raw.githubusercontent.com/veilonow/appnest/main/apps/install.ps1     # shows the text menu
+irm https://raw.githubusercontent.com/veilonow/apps/main/apps/gui.ps1         # shows the card GUI
+irm https://raw.githubusercontent.com/veilonow/apps/main/apps/install.ps1     # shows the text menu
 ```
 
 You can also run it from a clone, no piping involved:
 
 ```powershell
-git clone https://github.com/veilonow/appnest appnest
-powershell -ExecutionPolicy RemoteSigned -File .\appnest\apps\install.ps1
+git clone https://github.com/veilonow/apps veilo-apps
+powershell -ExecutionPolicy RemoteSigned -File .\veilo-apps\apps\install.ps1
 ```
 
 ## What it does

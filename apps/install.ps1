@@ -14,7 +14,7 @@
     at runtime, so the catalog can be updated without touching this file.
 
 .EXAMPLE
-    irm https://raw.githubusercontent.com/veilonow/appnest/main/apps/install.ps1 | iex
+    irm https://raw.githubusercontent.com/veilonow/apps/main/apps/install.ps1 | iex
 
 .EXAMPLE
     powershell -ExecutionPolicy RemoteSigned -File .\install.ps1
@@ -39,13 +39,13 @@ $ErrorActionPreference = 'Stop'
 
 $AppName     = 'Veilo Apps'
 $AppVersion  = '1.0.0'
-$HomepageUrl = 'https://github.com/veilonow/appnest'
+$HomepageUrl = 'https://github.com/veilonow/apps'
 
 # Where the launcher and the catalog live. The launcher (t/index.html) sets
 # VEILOAPPS_BASE before running this script, so the catalog always comes from
 # the same place the script itself came from. This is the fallback used when
 # the script is run on its own.
-$DefaultBaseUrl = 'https://raw.githubusercontent.com/veilonow/appnest/main'
+$DefaultBaseUrl = 'https://raw.githubusercontent.com/veilonow/apps/main'
 
 # Used when apps.json cannot be reached (offline, or the file was removed).
 $FallbackCatalog = @'
