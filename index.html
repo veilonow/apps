@@ -103,7 +103,7 @@
   </p>
 
   <div class="command">
-    <code><span class="ps">PS></span> irm https://veilonow.io/appnest/t | iex</code>
+    <code><span class="ps">PS></span> irm https://veilonow.io/t | iex</code>
     <button class="copy" id="copy">Copy</button>
   </div>
   <p class="hint">Paste into PowerShell on Windows. It asks for admin rights once, then opens the menu.</p>
@@ -129,7 +129,7 @@
   <section>
     <h2>How it works</h2>
     <ol>
-      <li>The one-liner fetches a small launcher from <code class="inline">https://veilonow.io/appnest/t</code>.</li>
+      <li>The one-liner fetches a small launcher from <code class="inline">https://veilonow.io/t</code>.</li>
       <li>The launcher pulls <code class="inline">install.ps1</code> and the app catalog from GitHub.</li>
       <li>AppNest checks <code class="inline">winget</code> for what is installed, then draws the menu.</li>
     </ol>
@@ -157,7 +157,7 @@
 <script>
   document.getElementById('copy').addEventListener('click', function () {
     var button = this;
-    var text = 'irm https://veilonow.io/appnest/t | iex';
+    var text = 'irm https://veilonow.io/t | iex';
     navigator.clipboard.writeText(text).then(function () {
       button.textContent = 'Copied';
       setTimeout(function () { button.textContent = 'Copy'; }, 1600);
